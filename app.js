@@ -509,23 +509,41 @@ function sciCorrect(ar, src){const en=(src||'').toLowerCase();let out=ar;
 async function sciTr(q){const ar=await trChunk(q);const out=sciCorrect(ar,q);
  const en=(q||'').toLowerCase();const terms=SCI_KEYS.filter(k=>en.indexOf(k)>=0).map(k=>[k,SCI_MAP[k]]);
  return {ar:out,terms:terms}}
+const SCI_SYS=['انت مترجم علمي طبي محترف بيترجم لطالب صيدلة مصري.','هيوصلك نص إنجليزي من محاضرة. المطلوب: ترجمة علمية دقيقة بالعربي.',
+'قواعد:','1) استخدم المصطلح العلمي العربي الصحيح المعتمد (مثال: vegetative bacteria = البكتيريا الخضرية، biofilm = البيوفيلم، spores = الجراثيم).',
+'2) بعد كل مصطلح علمي عربي حط المصطلح الإنجليزي بين قوسين أول مرة بس يظهر فيها.',
+'3) أسماء الأدوية والبكتيريا والفيروسات تتكتب بالعربي زي ما بتتنطق والإنجليزي بين قوسين.',
+'4) ترجم النص كله من غير ما تضيف أو تختصر أي معلومة، وحافظ على ترتيب الجمل.',
+'5) مفيش مقدمات ولا تعليق ولا ملاحظات: ابعت الترجمة بس.',
+'6) نص عادي: ممنوع markdown أو نجوم ** أو عناوين.'].join('\n');
+async function aiSciTr(q){
+ const r=await postJSON('https://text.pollinations.ai/openai',JSON.stringify({model:'openai-fast',messages:[{role:'system',content:SCI_SYS},{role:'user',content:q}],max_tokens:1200}),25000);
+ const c=r.j&&r.j.choices&&r.j.choices[0]&&r.j.choices[0].message&&r.j.choices[0].message.content;
+ if(r.ok&&c)return String(c).trim();
+ throw Error('ai-sci-failed')}
 function chunk(t,max){const out=[];let cur='';(t.replace(/\s+\n/g,'\n').match(/[^.!?؟\n]+[.!?؟]*\s*|\n+/g)||[t]).forEach(x=>{if((cur+x).length>max&&cur.trim()){out.push(cur.trim());cur=''}cur+=x;while(cur.length>max){out.push(cur.slice(0,max));cur=cur.slice(max)}});if(cur.trim())out.push(cur.trim());return out}
 async function openTrans(pre,auto){if(!pdf){toast('افتح ملف الأول');return}const p=curPage();const txt=pre!=null?pre:(await pageText(p)).replace(/[ \t]+/g,' ').trim();
  sheet((s,mk)=>{const h=document.createElement('h3');h.textContent='🌐 ترجمة للعربي (صفحة '+p+')';s.appendChild(h);
-  const n=document.createElement('div');n.style.cssText='font-size:13px;color:var(--mute);line-height:1.7';n.textContent='اختار جزء من النص واضغط الزرار اللي تحبه: «ترجمة عادية» = Google Translate زي ما هو. «ترجمة علمية» = Google + قاموس مصطلحات طبية مدمج في التطبيق، بيحط المصطلح العربي العلمي الصح ويسيب الكلمة الإنجليزية جنبه في القوسين.';s.appendChild(n);
-  privNote(s,'⚠️ تنبيه خصوصية: النص اللي في الصندوق ده بيتبعت لخدمة Google Translate عشان يتترجم. باقي الملف مابيتبعتش. متضغطش "ترجم" لو النص حساس.','النص اللي في الصندوق بيتبعت لخدمة ترجمة خارجية.');const ta=document.createElement('textarea');ta.value=txt.slice(0,8000);ta.dir='auto';ta.placeholder='مفيش نص في الصفحة دي (ممكن تكون صورة). اكتب أو الصق النص هنا.';s.appendChild(ta);
+  const n=document.createElement('div');n.style.cssText='font-size:13px;color:var(--mute);line-height:1.7';n.textContent='اختار جزء من النص واضغط الزرار اللي تحبه: «ترجمة عادية» = Google Translate زي ما هو. «ترجمة علمية» = ذكاء اصطناعي بيترجم بمصطلحات طبية صح، ولو مش متاح بيشتغل Google + قاموس طبي مدمج في التطبيق.';s.appendChild(n);
+  privNote(s,'⚠️ تنبيه خصوصية: النص اللي في الصندوق ده بيتبعت لخدمة Google Translate، ولخدمة ذكاء اصطناعي مجانية اسمها Pollinations AI في الترجمة العلمية، عشان يتترجم. باقي الملف مابيتبعتش. متضغطش "ترجم" لو النص حساس.','النص اللي في الصندوق بيتبعت لخدمة ترجمة خارجية.');const ta=document.createElement('textarea');ta.value=txt.slice(0,8000);ta.dir='auto';ta.placeholder='مفيش نص في الصفحة دي (ممكن تكون صورة). اكتب أو الصق النص هنا.';s.appendChild(ta);
   const out=document.createElement('div');
   const run=async (src,mode)=>{src=src.trim();out.innerHTML='';if(!src){out.textContent='مفيش نص للترجمة';return}
    const sci=mode=='sci';
    const tag=document.createElement('div');tag.style.cssText='font-size:13px;font-weight:600;color:#9ecbff;margin:2px 0 6px';
-   tag.textContent=sci?'🔬 ترجمة علمية (Google + قاموس طبي)':'🌐 ترجمة عادية (Google)';out.appendChild(tag);
+   tag.dataset.sci=sci?'1':'';out.appendChild(tag);
    const cs=chunk(src,450);const st0=document.createElement('div');st0.style.color='var(--mute)';out.appendChild(st0);
    const terms=[];
-   for(let i=0;i<cs.length;i++){st0.textContent='بترجم '+(i+1)+' من '+cs.length+(sci?' (علمية)':'')+'...';
-    try{let ar;if(sci&&__L()=='ar'){const r=await sciTr(cs[i]);ar=r.ar;r.terms.forEach(t=>terms.push(t))}else ar=await trChunk(cs[i]);
+   let aiOk=sci&&__L()=='ar';
+   for(let i=0;i<cs.length;i++){st0.textContent='بترجم '+(i+1)+' من '+cs.length+(sci?' (علمية'+(aiOk?' بالذكاء الاصطناعي':'')+')':'')+'...';
+    try{let ar;if(sci&&__L()=='ar'){
+     if(aiOk){try{ar=await aiSciTr(cs[i])}catch(e){aiOk=false}}
+     if(!aiOk){const r=await sciTr(cs[i]);ar=r.ar;r.terms.forEach(t=>terms.push(t))}
+    }else ar=await trChunk(cs[i]);
      const e=document.createElement('div');e.className='en';e.textContent=cs[i];const rr=document.createElement('div');rr.className='ar';rr.textContent=ar;out.insertBefore(e,st0);out.insertBefore(rr,st0)}
     catch(err){st0.style.color='#ff8a8a';st0.textContent='فشلت الترجمة: '+(err&&err.message||err)+'. الخدمة المجانية ممكن تكون واقفة أو مفيش نت. جرب تاني أو ابعت النص للمساعد.';return}}
    st0.remove();
+   if(sci)tag.textContent=aiOk?'🔬 ترجمة علمية (ذكاء اصطناعي)':'🔬 ترجمة علمية (Google + قاموس طبي - الذكاء الاصطناعي مش متاح دلوقتي)';
+   else tag.textContent='🌐 ترجمة عادية (Google)';
    if(sci&&terms.length){const seen={};const tl=document.createElement('div');tl.style.cssText='font-size:13px;color:var(--mute);line-height:1.8;margin-top:8px;border-top:1px solid var(--line);padding-top:6px';
     tl.textContent='🔬 مصطلحات النص: '+terms.filter(t=>{const k=t[0].toLowerCase();if(seen[k])return false;seen[k]=1;return true}).map(t=>t[0]+' = '+t[1].replace(/\s*\([^)]*\)/g,'')).join(' • ');out.appendChild(tl)}};
   const pickSrc=()=>{const a=ta.selectionStart,b=ta.selectionEnd;return a!=b?ta.value.slice(a,b):ta.value};
