@@ -102,7 +102,8 @@ function tLines(o){const raw=String(o.v==null?'':o.v).split('\n');const cap=o.w|
  raw.forEach(l=>{const ws=l.split(' ');let cur='';ws.forEach(w=>{const t=cur?cur+' '+w:w;c.direction=RTL(t)?'rtl':'ltr';
   if(c.measureText(t).width>cap&&cur){out.push(cur);cur=w}else cur=t});out.push(cur)});
  return out.length?out:['']}
-function tWidth(o){const c=mc;c.font=(o.b?'bold ':'')+tFs(o)+'px '+FF;let w=0;tLines(o).forEach(l=>{c.direction=RTL(l)?'rtl':'ltr';w=Math.max(w,c.measureText(l).width)});const m=Math.max(w,tFs(o)*.6);return o.w?Math.min(m,o.w):m}
+function tightW(o){const c=mc;c.font=(o.b?'bold ':'')+tFs(o)+'px '+FF;let w=0;tLines(o).forEach(l=>{c.direction=RTL(l)?'rtl':'ltr';w=Math.max(w,c.measureText(l).width)});const m=Math.max(w,tFs(o)*.6);return o.w?Math.min(m,o.w):m}
+function tWidth(o){return o.w?Math.max(o.w,tFs(o)*.6):tightW(o)}
 function tLH(o){return o.lh||1.25}
 function tHeight(o){return tLines(o).length*tFs(o)*tLH(o)}
 function tBox(o){return[o.x,o.y,o.x+tWidth(o),o.y+tHeight(o)]}
@@ -112,7 +113,7 @@ function tHandles(o){const b=tBox(o),p=tPad(),L=b[0]-p,R=b[2]+p,T=b[1]-p,B=b[3]+
  return[{x:L,y:T,k:'nw'},{x:R,y:T,k:'ne'},{x:L,y:B,k:'sw'},{x:R,y:B,k:'se'},{x:L,y:MY,k:'w'},{x:R,y:MY,k:'e'},{x:MX,y:B,k:'s'}]}
 function tHandleAt(o,x,y){const c=tHandles(o),t=Math.max(9,17/scale);
  let best=-1,bd=1e9;for(let i=0;i<c.length;i++){const d=Math.hypot(x-c[i].x,y-c[i].y);if(d<=t&&d<bd){bd=d;best=i}}return best}
-function tAt(pg,x,y){const L=list(pg.i-1),p=4/scale;for(let i=L.length-1;i>=0;i--){const a=L[i];if(a.t!='text')continue;const b=tBox(a);if(x>=b[0]-p&&x<=b[2]+p&&y>=b[1]-p&&y<=b[3]+p)return a}return null}
+function tAt(pg,x,y){const L=list(pg.i-1),p=4/scale;for(let i=L.length-1;i>=0;i--){const a=L[i];if(a.t!='text')continue;const b=[a.x,a.y,a.x+(a.w?Math.min(a.w,tightW(a)+1):tightW(a)),a.y+tHeight(a)];if(x>=b[0]-p&&x<=b[2]+p&&y>=b[1]-p&&y<=b[3]+p)return a}return null}
 function hideBar(){if(bar){bar.remove();bar=null}}
 function clearSel(){if(sel){sel=null;hideBar();pages.forEach(redraw)}}
 function selPageOf(){return sel?pages[sel.i-1]:null}
@@ -125,7 +126,7 @@ function drawSel(ctx,pg,o,k){const b=tBox(o),p=tPad(),c=tCorners(o);
 function setTxtColor(c){color=c;const ci=$('#color');if(ci)ci.value=c;mark();
  if(sel&&sel.o){sel.o.c=c;commit();const pg=selPageOf();if(pg){redraw(pg);showBar(pg,sel.o)}}}
 function scaleTxt(f){if(!sel||!sel.o)return;const o=sel.o;o.fs=Math.max(6,Math.min(200,tFs(o)*f));commit();const pg=selPageOf();if(pg){redraw(pg);showBar(pg,o)}}
-function selectObj(pg,o){sel={i:pg.i,o};redraw(pg);showBar(pg,o)}
+function selectObj(pg,o){if(o.w){const t=tightW(o);if(t+1<o.w)o.w=t+1}sel={i:pg.i,o};redraw(pg);showBar(pg,o)}
 function placeBar(pg,o){if(!bar)return;const b=tBox(o),W=pg.div.clientWidth,H=pg.div.clientHeight;
  bar.style.top='-9999px';bar.style.left='0px';
  const bh=bar.offsetHeight||48,bw=bar.offsetWidth||0;
@@ -932,4 +933,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
- }
+}
