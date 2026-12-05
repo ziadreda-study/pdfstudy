@@ -769,4 +769,29 @@ Object.assign(IT,{
 'بمسح صفحة ':'Elimino la pagina ',
 'مفيش حاجة اتحددت':'Niente selezionato'
 });
+Object.assign(EN,{
+'دبل تاتش عشان تكتب نص جديد':'Double-tap to write new text',
+'تحكم عمودي':'Vertical position',
+'تباعد السطور':'Line spacing'
+});
+Object.assign(FR,{
+'دبل تاتش عشان تكتب نص جديد':'Double-touchez pour écrire un nouveau texte',
+'تحكم عمودي':'Position verticale',
+'تباعد السطور':'Interligne'
+});
+Object.assign(ES,{
+'دبل تاتش عشان تكتب نص جديد':'Toca dos veces para escribir un texto nuevo',
+'تحكم عمودي':'Posición vertical',
+'تباعد السطور':'Interlineado'
+});
+Object.assign(DE,{
+'دبل تاتش عشان تكتب نص جديد':'Doppelt tippen, um neuen Text zu schreiben',
+'تحكم عمودي':'Vertikale Position',
+'تباعد السطور':'Zeilenabstand'
+});
+Object.assign(IT,{
+'دبل تاتش عشان تكتب نص جديد':'Tocca due volte per scrivere un nuovo testo',
+'تحكم عمودي':'Posizione verticale',
+'تباعد السطور':'Interlinea'
+});
 })();
