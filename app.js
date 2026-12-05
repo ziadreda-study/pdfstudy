@@ -7,7 +7,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='inline-worker.js';
 const st=(m,bad)=>{try{window.__setStatus&&window.__setStatus(m,bad)}catch(e){}};
 const main=$('#main');
 let pdf=null,pdfBytes=null,fileName='file.pdf',pages=[],scale=1.2,tool='hand',color='#e03131',size=3;
-let ann={},hist=[],hpos=-1,key='';let notes={},cards={},focusI=0,savedScale=1,REC=null;const ptrs=new Set();let cancelers=[];function cancelAll(){cancelers.forEach(f=>{try{f()}catch(e){}})}
+let ann={},hist=[],hpos=-1,key='';let added=new Set();let notes={},cards={},focusI=0,savedScale=1,REC=null;const ptrs=new Set();let cancelers=[];function cancelAll(){cancelers.forEach(f=>{try{f()}catch(e){}})}
 ['pointerdown'].forEach(t=>document.addEventListener(t,e=>{if(e.pointerType=='touch'){ptrs.add(e.pointerId);if(ptrs.size>1)cancelAll()}},true));
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,e=>{ptrs.delete(e.pointerId);0},true));
 const colors=['#e03131','#1971c2','#2f9e44','#000000','#f08c00','#ffe066','#ff8cc8'];
@@ -58,7 +58,7 @@ async function loadBytes(buf){
 }
 async function loadVirtual(pgs){if(!pgs.length){toast('مفيش محتوى في الملف');return}virtual=true;pdfBytes=null;pdf={numPages:pgs.length,getPage:async i=>pgs[i-1]};await finishLoad(pgs.length)}
 async function finishLoad(sz){
- clearSel();key='pdfstudy:'+fileName+':'+sz;ann={};textCache={};bms=new Set();
+ clearSel();key='pdfstudy:'+fileName+':'+sz;ann={};textCache={};bms=new Set();added=new Set();
  try{const s=localStorage.getItem(key);if(s)ann=JSON.parse(s)}catch(e){}
  hist=[JSON.stringify(ann)];hpos=0;notes={};try{notes=JSON.parse(localStorage.getItem(key+':notes')||'{}')}catch(e){}loadCards();focusI=0;main.classList.remove('focus');$('#xbtn').style.display='none';
  st('3/4 فتح الـPDF تمام ('+pdf.numPages+' صفحة)، برسم الصفحات...');await build(true);st('4/4 تم ✓ '+fileName+' · '+pdf.numPages+' صفحة');
@@ -79,7 +79,7 @@ async function build(fit){
  }
  pages.forEach(renderNotes);if(focusI&&pages[focusI-1])pages[focusI-1].div.classList.add('foc');
  if(sel){const sp=pages[sel.i-1];if(sp&&sp.ov)showBar(sp,sel.o);else if(!sp)clearSel()}
- setTool(tool);
+ setTool(tool);updDelX();
 }
 function zlabel(){$('#zv').textContent=Math.round(scale/1.2*100)+'%'}
 async function renderPage(pg){
@@ -393,7 +393,7 @@ function curPage(){if(focusI)return focusI;if(!pages.length)return 1;let c=1;con
 function goTo(n){n=Math.max(1,Math.min(pdf?pdf.numPages:1,n|0));if(focusI){showFocus(n);return}const p=pages[n-1];if(p)W_.scrollTo({top:p.div.offsetTop-10,behavior:'smooth'});$('#pn').value=n}
 $('#prev').onclick=()=>goTo(curPage()-1);$('#next').onclick=()=>goTo(curPage()+1);
 $('#pn').onchange=e=>goTo(+e.target.value);
-W_.addEventListener('scroll',()=>{if(pages.length&&document.activeElement!==$('#pn'))$('#pn').value=curPage()},{passive:true});
+W_.addEventListener('scroll',()=>{if(pages.length&&document.activeElement!==$('#pn'))$('#pn').value=curPage();updDelX()},{passive:true});
 
 function privNote(s,full,short){const g=document.createElement('div');g.style.cssText='font-size:12px;color:var(--mute);margin:4px 0';g.textContent='ℹ️ '+short;s.appendChild(g);
  let seen=false;try{seen=localStorage.getItem('privSeen')=='1'}catch(e){}
@@ -554,6 +554,16 @@ async function openTrans(pre,auto){if(!pdf){toast('افتح ملف الأول');
   s.appendChild(out);})}
 $('#trans').onclick=()=>openTrans(null,false);
 $('#blankpg').onclick=()=>insertBlank();
+const delx=document.createElement('button');delx.id='delx';delx.type='button';delx.textContent='✕';delx.title='امسح الصفحة اللي ضفتها';
+delx.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation()});
+delx.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();delPage()});
+function updDelX(){
+ if(!pdf||!pages.length){delx.style.display='none';return}
+ const p=curPage();if(!added.has(p)){delx.style.display='none';return}
+ const pg=pages[p-1];if(!pg){delx.style.display='none';return}
+ if(delx.parentElement!==pg.div)pg.div.appendChild(delx);
+ delx.style.display='flex';
+}
 async function insertBlank(){
  if(!pdf){toast('افتح ملف الأول');return}
  if(virtual||!pdfBytes){toast('إضافة صفحة بيضة متاحة للـPDF بس');return}
@@ -570,17 +580,57 @@ async function insertBlank(){
   ann=shift(ann);notes=shift(notes);
   const nb=new Set();bms.forEach(n=>nb.add(n>p?n+1:n));bms=nb;
   Object.keys(cards||{}).forEach(id=>{const c=cards[id];if(c&&c.pg>p)c.pg++});
-  try{persist()}catch(e){};try{savNotes()}catch(e){};try{if(typeof savCards=='function')savCards()}catch(e){}
+  try{persist()}catch(e){};try{savNotes()}catch(e){};try{if(typeof saveCards=='function')saveCards()}catch(e){}
   pdfBytes=new Uint8Array(out);
   pdf=await pdfjsLib.getDocument({data:new Uint8Array(out),isEvalSupported:false}).promise;
   textCache={};
   await build(true);
   $('#pt').textContent='/'+pdf.numPages;$('#pn').max=pdf.numPages;$('#pn').value=p;
   $('#info').textContent=fileName+' · '+pdf.numPages+' صفحة';
+  const na=new Set();added.forEach(x=>na.add(x>p?x+1:x));na.add(p+1);added=na;
   hist=[JSON.stringify(ann)];hpos=0;
   if(focusI){try{await showFocus(p)}catch(e){}}else{const pg=pages[p-1];if(pg)W_.scrollTo({top:pg.div.offsetTop-10,behavior:'auto'})}
   toast('✅ صفحة بيضة اتضافت بعد صفحة '+p+' — الملف بقى '+pdf.numPages+' صفحة');
  }catch(e){st('مش قادر أضيف الصفحة: '+(e&&e.message||e),true);toast('مش قادر أضيف الصفحة')}
+}
+function delPage(){
+ if(!pdf){toast('افتح ملف الأول');return}
+ if(virtual||!pdfBytes){toast('مسح الصفحة متاح للـPDF بس');return}
+ const p=curPage();
+ if(!added.has(p)){toast('الصفحات اللي انت ضفتها بس هي اللي بتتشال');return}
+ if(pdf.numPages<=1){toast('مينفعش تمسح آخر صفحة في الملف');return}
+ const on=((ann[p-1]||[]).length+(notes[p-1]||[]).length)>0;
+ if(!on){doDelPage(p);return}
+ sheet((s,mk)=>{
+  const h=document.createElement('h3');h.textContent='امسح صفحة '+p+'؟';s.appendChild(h);
+  const d=document.createElement('div');d.style.cssText='font-size:15px;line-height:1.8';d.textContent='عليها كتابة أو نوتة، وهتتمسح معاها. الملف هيرجع '+pdf.numPages+' → '+(pdf.numPages-1)+' صفحة.';s.appendChild(d);
+  mk('امسح صفحة '+p,'',()=>{s.style.display='none';doDelPage(p)});
+ });
+}
+async function doDelPage(p){
+ toast('بمسح صفحة '+p+'...');
+ try{
+  const doc=await PDFLib.PDFDocument.load(pdfBytes,{ignoreEncryption:true});
+  doc.removePage(p-1);
+  const out=await doc.save();
+  const shift=o=>{const n={};Object.keys(o||{}).forEach(k=>{const i=+k;if(isNaN(i)||i==p-1)return;n[i>p-1?i-1:i]=o[k]});return n};
+  ann=shift(ann);notes=shift(notes);
+  const nb=new Set();bms.forEach(x=>{if(x==p)return;nb.add(x>p?x-1:x)});bms=nb;
+  const na=new Set();added.forEach(x=>{if(x==p)return;na.add(x>p?x-1:x)});added=na;
+  Object.keys(cards||{}).forEach(id=>{const c=cards[id];if(!c)return;if(c.pg==p){delete cards[id];return}if(c.pg>p)c.pg--});
+  try{persist()}catch(e){};try{savNotes()}catch(e){};try{if(typeof saveCards=='function')saveCards()}catch(e){}
+  pdfBytes=new Uint8Array(out);
+  pdf=await pdfjsLib.getDocument({data:new Uint8Array(out),isEvalSupported:false}).promise;
+  textCache={};
+  await build(true);
+  const np=Math.max(1,Math.min(p,pdf.numPages));
+  $('#pt').textContent='/'+pdf.numPages;$('#pn').max=pdf.numPages;$('#pn').value=np;
+  $('#info').textContent=fileName+' · '+pdf.numPages+' صفحة';
+  hist=[JSON.stringify(ann)];hpos=0;
+  if(focusI){try{await showFocus(np)}catch(e){}}else{const pg=pages[np-1];if(pg)W_.scrollTo({top:pg.div.offsetTop-10,behavior:'auto'})}
+  updDelX();
+  toast('✅ صفحة '+p+' اتمسحت — الملف بقى '+pdf.numPages+' صفحة');
+ }catch(e){st('مش قادر أمسح الصفحة: '+(e&&e.message||e),true);toast('مش قادر أمسح الصفحة')}
 }
 
 // ===== v7: install app button (desktop + Android) =====
