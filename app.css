@@ -58,8 +58,8 @@ textarea.tx{position:absolute;z-index:5;background:rgba(255,255,255,.92);border:
 #sheet .tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #sheet .tg canvas{width:100%;background:#fff;border-radius:6px;cursor:pointer;border:2px solid transparent}
 #sheet .tg div{font-size:12px;text-align:center;color:var(--mute)}
-#sheet .en{direction:ltr;text-align:left;color:var(--mute);font-size:13px;margin-top:10px}
-#sheet .ar{direction:rtl;font-size:17px;line-height:1.9;padding-bottom:8px;border-bottom:1px solid var(--line)}
+#sheet .en{direction:ltr;text-align:left;color:var(--mute);font-size:14px;margin-top:10px}
+#sheet .ar{direction:rtl;font-size:18px;line-height:1.9;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .night .page canvas:not(.ov){filter:invert(1) hue-rotate(180deg)}
 #tbadge{position:absolute;top:60px;left:8px;background:#c92a2a;color:#fff;padding:4px 10px;border-radius:14px;z-index:35;display:none;font-size:14px}
 
