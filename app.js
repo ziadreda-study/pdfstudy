@@ -110,7 +110,8 @@ function tPad(){return 8/scale}
 function tCorners(o){const b=tBox(o),p=tPad();return[[b[0]-p,b[1]-p],[b[2]+p,b[1]-p],[b[0]-p,b[3]+p],[b[2]+p,b[3]+p]]}
 function tHandles(o){const b=tBox(o),p=tPad(),L=b[0]-p,R=b[2]+p,T=b[1]-p,B=b[3]+p,MX=(L+R)/2,MY=(T+B)/2;
  return[{x:L,y:T,k:'nw'},{x:R,y:T,k:'ne'},{x:L,y:B,k:'sw'},{x:R,y:B,k:'se'},{x:L,y:MY,k:'w'},{x:R,y:MY,k:'e'},{x:MX,y:B,k:'s'}]}
-function tHandleAt(o,x,y){const c=tHandles(o),t=Math.max(10,20/scale);for(let i=0;i<c.length;i++)if(Math.abs(x-c[i].x)<=t&&Math.abs(y-c[i].y)<=t)return i;return -1}
+function tHandleAt(o,x,y){const c=tHandles(o),t=Math.max(9,17/scale);
+ let best=-1,bd=1e9;for(let i=0;i<c.length;i++){const d=Math.hypot(x-c[i].x,y-c[i].y);if(d<=t&&d<bd){bd=d;best=i}}return best}
 function tAt(pg,x,y){const L=list(pg.i-1),p=4/scale;for(let i=L.length-1;i>=0;i--){const a=L[i];if(a.t!='text')continue;const b=tBox(a);if(x>=b[0]-p&&x<=b[2]+p&&y>=b[1]-p&&y<=b[3]+p)return a}return null}
 function hideBar(){if(bar){bar.remove();bar=null}}
 function clearSel(){if(sel){sel=null;hideBar();pages.forEach(redraw)}}
@@ -924,4 +925,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
-                        }
+ }
