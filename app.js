@@ -210,13 +210,14 @@ function attach(pg){
  o.addEventListener('pointermove',e=>{
   if(!drag)return;e.preventDefault();if(ptrs.size>1||pinching){cancelAll();return}const [x,y]=pos(e);
   if(mv){const oo=mv.o;
-   if(mv.k=='resize'){if(!oo.w)oo.w=mv.w0;const kd=mv.kind;
-    if(kd=='e'){oo.w=Math.max(40,mv.w0+(x-mv.x0))}
-    else if(kd=='w'){const nw=Math.max(40,mv.w0-(x-mv.x0));oo.x=mv.x0+(mv.w0-nw);oo.w=nw}
+   if(mv.k=='resize'){if(!oo.w)oo.w=mv.w0;const kd=mv.kind,MW=pg.vp.width;
+    if(kd=='e'){oo.w=Math.max(40,Math.min(MW-oo.x-2,mv.w0+(x-mv.x0)))}
+    else if(kd=='w'){const right=mv.x0+mv.w0;let nw=Math.max(40,mv.w0-(x-mv.x0));nw=Math.min(nw,right-2);oo.x=Math.max(2,right-nw);oo.w=nw}
     else if(kd=='s'){oo.lh=Math.max(.9,Math.min(4,mv.lh0+((y-mv.b0)/Math.max(8,tFs(oo)*tLines(oo).length))))}
     else{const d=Math.hypot(x-mv.ax,y-mv.ay),f=Math.max(.12,Math.min(14,d/mv.d0));
      oo.fs=Math.max(6,Math.min(200,mv.fs0*f));oo.w=Math.max(40,mv.w0*f);
-     const w=tWidth(oo),h=tHeight(oo);oo.x=mv.right?mv.ax-w:mv.ax;oo.y=mv.bottom?mv.ay-h:mv.ay}}
+     const w=tWidth(oo),h=tHeight(oo);oo.x=mv.right?mv.ax-w:mv.ax;oo.y=mv.bottom?mv.ay-h:mv.ay;
+     if(oo.x+oo.w>MW-2)oo.w=Math.max(40,MW-2-oo.x)}}
    else{const W=pg.vp.width,H=pg.vp.height,w=tWidth(oo),h=tHeight(oo);
     oo.x=Math.max(-w+12,Math.min(W-12,mv.x0+(x-mv.px)));oo.y=Math.max(-h+12,Math.min(H-12,mv.y0+(y-mv.py)))}
    changed=true;redraw(pg);placeBar(pg,oo);return}
@@ -925,4 +926,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
- }
+                                                                                                                      }
