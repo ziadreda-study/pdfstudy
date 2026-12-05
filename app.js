@@ -776,8 +776,7 @@ function explainSel(t){
  sheet((s,mk)=>{
   const h=document.createElement('h3');h.textContent=__T('📖 شرح');s.appendChild(h);
   const q=document.createElement('div');q.style.cssText='font-size:13px;line-height:1.8;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;max-height:80px;overflow:auto;direction:auto;text-align:start';q.textContent=t;s.appendChild(q);
-  const dest=document.createElement('div');dest.style.cssText='font-size:12px;color:var(--mute);line-height:1.6;margin:2px 0 6px';dest.textContent=__T('اللي هيتبعت: النص المحدد بس، لخدمة ذكاء اصطناعي (Google Gemini عن طريق سيرفر التطبيق). مفيش حاجة بتتبعت غير لما تدوس "اشرح".');s.appendChild(dest);
-  const out=document.createElement('div');out.style.cssText='font-size:15px;line-height:1.95;white-space:pre-wrap;text-align:start';s.appendChild(out);
+  const out=document.createElement('div');out.style.cssText='font-size:16px;line-height:1.95;white-space:pre-wrap;text-align:start';s.appendChild(out);
   const st=document.createElement('div');st.style.cssText='font-size:13px;color:var(--mute)';s.appendChild(st);
   let altBtn=null;
   const cbtn=mk(__T('اشرح الصفحة كاملة'),'g',async()=>{
@@ -919,4 +918,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
- }
+}
