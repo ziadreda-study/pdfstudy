@@ -154,7 +154,7 @@ function drawObj(ctx,o,k){ // k = pixels per unit
   if(p.length>=4)ctx.lineTo(p[p.length-2]*k,p[p.length-1]*k);
   ctx.stroke();
  }else if(o.t=='rect'){ctx.globalAlpha=.35;ctx.fillStyle=o.c;ctx.fillRect(o.x*k,o.y*k,o.w*k,o.h*k)}
- else if(o.t=='text'){ctx.fillStyle=o.c;ctx.font=(o.b?'bold ':'')+(tFs(o)*k)+'px '+FF;ctx.textBaseline='top';ctx.textAlign='left';
+ else if(o.t=='text'){if(o.hid){ctx.restore();return}ctx.fillStyle=o.c;ctx.font=(o.b?'bold ':'')+(tFs(o)*k)+'px '+FF;ctx.textBaseline='top';ctx.textAlign='left';
   tLines(o).forEach((ln,j)=>{ctx.direction=RTL(ln)?'rtl':'ltr';ctx.fillText(ln,o.x*k,(o.y+j*tFs(o)*tLH(o))*k)})}
  ctx.restore();
 }
@@ -254,6 +254,7 @@ function startText(pg,x,y,ed){
  ta.style.width=((ed?Math.min(avail,Math.max(40,tWidth(ed)*scale+26)):avail)*kk)+'px';
  if(ed){ta.value=ed.v;ta.style.fontWeight=ed.b?'700':'400'}
  pg.div.appendChild(ta);
+ if(ed){ed.hid=true;try{redraw(pg)}catch(e){}}
  const fit=()=>{ta.style.height='auto';ta.style.height=Math.max(Math.round(fs*scale*1.35),ta.scrollHeight)+'px'};ta.addEventListener('input',fit);setTimeout(fit,0);
  const scEl=$('#main'),st0=scEl?scEl.scrollTop:0,sl0=scEl?scEl.scrollLeft:0;
  const lock=()=>{if(scEl&&(scEl.scrollTop!==st0||scEl.scrollLeft!==sl0)){scEl.scrollTop=st0;scEl.scrollLeft=sl0}};scEl&&scEl.addEventListener('scroll',lock);
@@ -261,7 +262,7 @@ function startText(pg,x,y,ed){
  try{ta.setSelectionRange(ta.value.length,ta.value.length)}catch(e){}
  requestAnimationFrame(()=>{if(scEl&&scEl.scrollTop!==st0)scEl.scrollTop=st0});
  let done=false;
- const fin=()=>{if(done)return;done=true;scEl&&scEl.removeEventListener('scroll',lock);if(taOpen===ta)taOpen=null;try{main.style.overflowX=''}catch(e){}const v=ta.value.replace(/\s+$/,'');ta.remove();
+ const fin=()=>{if(done)return;done=true;scEl&&scEl.removeEventListener('scroll',lock);if(taOpen===ta)taOpen=null;try{main.style.overflowX=''}catch(e){}const v=ta.value.replace(/\s+$/,'');ta.remove();if(ed)delete ed.hid;
   if(ed){if(v){ed.v=v;if(!ed.w)ed.w=WU;commit();redraw(pg);selectObj(pg,ed)}else{ann[pg.i-1]=list(pg.i-1).filter(z=>z!==ed);clearSel();commit()}}
   else if(v){const o={t:'text',c:color,x,y,fs,lh:1.25,w:WU,v};list(pg.i-1).push(o);commit();redraw(pg);selectObj(pg,o)}};
  ta.onblur=fin;
@@ -931,4 +932,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
-                                                                                                                                                                                                                                                                                              }
+ }
