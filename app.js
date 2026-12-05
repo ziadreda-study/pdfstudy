@@ -163,6 +163,20 @@ function hit(o,x,y,r){
  if(o.t=='pen'||o.t=='hl'){const w=r+o.s*(o.t=='hl'?2:.5);for(let j=0;j<o.p.length;j+=2){if(Math.hypot(o.p[j]-x,o.p[j+1]-y)<w)return true}
   for(let j=0;j<o.p.length-2;j+=2){const mx=(o.p[j]+o.p[j+2])/2,my=(o.p[j+1]+o.p[j+3])/2;if(Math.hypot(mx-x,my-y)<w)return true}return false}
  const b=bbox(o);return x>=b[0]-r&&x<=b[2]+r&&y>=b[1]-r&&y<=b[3]+r}
+async function snapHL(pg,o){
+ try{
+  const pp=await pdf.getPage(pg.i);const items=await pageItems(pp);
+  if(!items||!items.length)return;
+  const xa=Math.min(o.p[0],o.p[2]),xb=Math.max(o.p[0],o.p[2]);
+  const th=Math.max(6,o.s*4),yc=o.p[1];
+  const cand=items.filter(it=>it.x<xb&&it.x+it.w>xa&&it.y<yc+th&&it.y+it.h>yc-th);
+  if(!cand.length)return;
+  let top=Math.min.apply(null,cand.map(i=>i.y)),bot=Math.max.apply(null,cand.map(i=>i.y+i.h));
+  if(bot-top>th*2.2)return;
+  const cy=(top+bot)/2;
+  o.p=[o.p[0],cy,o.p[2],cy];
+ }catch(e){}
+}
 function commit(){const s=JSON.stringify(ann);hist=hist.slice(0,hpos+1);hist.push(s);hpos=hist.length-1;persist()}
 function persist(){try{localStorage.setItem(key,JSON.stringify(ann))}catch(e){}}
 function restore(){clearSel();ann=JSON.parse(hist[hpos]);pages.forEach(redraw);persist()}
@@ -190,7 +204,8 @@ function attach(pg){
     o.setPointerCapture(e.pointerId);drag=true;changed=false;mv={k:'move',o:hit,x0:hit.x,y0:hit.y,px:x,py:y};return}
    clearSel();startText(pg,x,y);return}
   o.setPointerCapture(e.pointerId);drag=true;changed=false;
-  if(tool=='pen'||tool=='hl')cur={t:tool,c:color,s:size,p:[x,y]};
+  if(tool=='pen')cur={t:'pen',c:color,s:size,p:[x,y]};
+  else if(tool=='hl')cur={t:'hl',c:color,s:size,p:[x,y],x0:x,y0:y};
   else if(tool=='rect')cur={t:'rect',c:color,x,y,w:0,h:0,x0:x,y0:y};
   else if(tool=='eraser')eraseAt(x,y);
  });
@@ -205,6 +220,7 @@ function attach(pg){
    changed=true;redraw(pg);placeBar(pg,oo);return}
   if(tool=='eraser'){eraseAt(x,y);return}
   if(cur.t=='rect'){cur.x=Math.min(x,cur.x0);cur.y=Math.min(y,cur.y0);cur.w=Math.abs(x-cur.x0);cur.h=Math.abs(y-cur.y0)}
+  else if(cur.t=='hl'){cur.p=[cur.x0,cur.y0,x,cur.y0]}
   else{const p=cur.p,dx=x-p[p.length-2],dy=y-p[p.length-1];if(dx*dx+dy*dy>.3)p.push(x,y)}
   redraw(pg,cur);
  });
@@ -212,7 +228,10 @@ function attach(pg){
   if(mv){const m=mv;mv=null;
    if(m.k=='move'&&Math.abs(m.o.x-m.x0)<.5&&Math.abs(m.o.y-m.y0)<.5)redraw(pg);else commit();
    if(sel&&sel.i==pg.i)placeBar(pg,sel.o);return}
-  if(cur){if(cur.t!='rect'||(cur.w>2&&cur.h>2)){delete cur.x0;delete cur.y0;list(pg.i-1).push(cur);commit()}cur=null;redraw(pg)}
+  if(cur){
+   if(cur.t=='hl'){const o=cur;cur=null;const x0=o.x0,y0=o.y0,xe=(o.p&&o.p.length>=4)?o.p[2]:x0;delete o.x0;delete o.y0;o.p=[x0,y0,xe,y0];
+    snapHL(pg,o).then(()=>{list(pg.i-1).push(o);commit();redraw(pg)});return}
+   if(cur.t!='rect'||(cur.w>2&&cur.h>2)){delete cur.x0;delete cur.y0;list(pg.i-1).push(cur);commit()}cur=null;redraw(pg)}
   else if(changed)commit()};
  o.addEventListener('pointerup',up);o.addEventListener('pointercancel',up);
  function eraseAt(x,y){const L=list(pg.i-1),n=L.length;ann[pg.i-1]=L.filter(a=>!hit(a,x,y,6));if(ann[pg.i-1].length!=n){changed=true;if(sel&&!ann[pg.i-1].includes(sel.o))clearSel();redraw(pg)}}
@@ -887,4 +906,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
-}
+                                                                                                                                                }
