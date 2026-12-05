@@ -646,22 +646,22 @@ function explainSel(t){
   const dest=document.createElement('div');dest.style.cssText='font-size:12px;color:var(--mute);line-height:1.6;margin:2px 0 6px';dest.textContent=__T('اللي هيتبعت: النص المحدد بس، لخدمة ذكاء اصطناعي مجانية اسمها Pollinations AI. مفيش حاجة بتتبعت غير لما تدوس "اشرح".');s.appendChild(dest);
   const out=document.createElement('div');out.style.cssText='font-size:15px;line-height:1.95;white-space:pre-wrap;text-align:start';s.appendChild(out);
   const st=document.createElement('div');st.style.cssText='font-size:13px;color:var(--mute)';s.appendChild(st);
-  let ctx='',prev=null,altBtn=null;
-  const cbtn=mk(__T('➕ ضيف نص الصفحة حواليه (اختياري)'),'g',async()=>{
-   if(ctx){ctx='';if(prev){prev.remove();prev=null}cbtn.textContent=__T('➕ ضيف نص الصفحة حواليه (اختياري)');return}
-   cbtn.textContent=__T('بحمّل النص...');
-   ctx=await pageContext(p);
-   if(!ctx){cbtn.textContent=__T('مفيش نص حواليه');return}
-   cbtn.textContent=__T('✕ شيل نص الصفحة');
-   prev=document.createElement('div');prev.style.cssText='font-size:12px;line-height:1.7;color:var(--mute);background:var(--panel2);border:1px dashed var(--line);border-radius:10px;padding:8px;max-height:90px;overflow:auto;text-align:start';
-   prev.textContent=ctx;
-   s.insertBefore(prev,out);
-   const nt=document.createElement('div');nt.style.cssText='font-size:11px;color:var(--mute);margin-top:4px';nt.textContent=__T('ده اللي هيتبعت زيادة، من غير أي تعديل');prev.appendChild(nt);
+  let altBtn=null;
+  const cbtn=mk(__T('اشرح الصفحة كاملة'),'g',async()=>{
+   cbtn.disabled=true;cbtn.style.opacity='.6';out.textContent='';st.style.color='var(--mute)';st.textContent=__T('بجهز الشرح...');
+   try{
+    const full=(await pageText(p)).replace(/\s+/g,' ').trim().slice(0,4000);
+    if(!full){st.textContent=__T('مفيش نص في الصفحة دي');cbtn.disabled=false;cbtn.style.opacity='1';return}
+    const ex=await aiExplain(full,'');
+    out.textContent=ex;st.remove();cbtn.remove();go.remove();
+    mk(__T('انسخ الشرح'),'g',()=>copyText(ex));
+    mk(__T('شرح تاني'),'g',()=>explainSel(t));
+   }catch(e){cbtn.disabled=false;cbtn.style.opacity='1';st.style.color='#ff8a8a';st.textContent=__T('الشرح مش راضي يجي')+': '+((e&&e.message)||e)}
   });
   const go=mk(__T('اشرح'),'',async()=>{
    go.disabled=true;go.style.opacity='.6';out.textContent='';st.style.color='var(--mute)';st.textContent=__T('بجهز الشرح...');
    try{
-    const ex=await aiExplain(t,ctx);
+    const ex=await aiExplain(t,'');
     out.textContent=ex;st.remove();go.remove();try{cbtn.remove()}catch(x){}
     mk(__T('انسخ الشرح'),'g',()=>copyText(ex));
     mk(__T('شرح تاني'),'g',()=>explainSel(t));
@@ -671,7 +671,7 @@ function explainSel(t){
     if(!altBtn)altBtn=mk(__T('جرب بمحرك تاني (OpenRouter)'),'g',async()=>{
      altBtn.disabled=true;altBtn.style.opacity='.6';st.style.color='var(--mute)';st.textContent=__T('بجهز الشرح...');
      try{
-      const ex2=await aiExplainAlt(t,ctx);
+      const ex2=await aiExplainAlt(t,'');
       out.textContent=ex2;st.remove();go.remove();altBtn.remove();try{cbtn.remove()}catch(x){}
       mk(__T('انسخ الشرح'),'g',()=>copyText(ex2));
       mk(__T('شرح تاني'),'g',()=>explainSel(t));
