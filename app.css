@@ -140,7 +140,7 @@ html[dir="ltr"] #nav,html[dir="ltr"] #drawer,html[dir="ltr"] #sheet,html[dir="lt
 .txbar .del{background:#7f2a2a;border-color:#a44444}
 textarea.tx{z-index:8;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.35);line-height:1.25}
 
-#delx{position:absolute;top:46px;left:6px;z-index:7;width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.10);background:rgba(20,20,30,.30);color:#fff;font-size:10px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;font-family:inherit;opacity:.55;touch-action:manipulation}
+#delx{position:absolute;top:6px;left:6px;z-index:7;width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.10);background:rgba(20,20,30,.30);color:#fff;font-size:10px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;font-family:inherit;opacity:.55;touch-action:manipulation}
 #delx:active{opacity:1;background:rgba(190,40,40,.8)}
 /* themes: start screen selector */
 #themes{display:flex;align-items:center;justify-content:center;gap:8px;margin:18px 0 2px;font-size:12px;color:var(--mute);flex-wrap:wrap}
@@ -169,3 +169,4 @@ html[data-theme="light"] #main{background:radial-gradient(circle at 50% 0,#fffff
 html[data-theme="ember"]{--bg:#1b1410;--panel:#241b15;--panel2:#2f231a;--line:#43332a;--ink:#f4ece3;--mute:#b09b8a;--acc:#e08a3c;--acc2:#c2612f}
 html[data-theme="ember"] #nav{background:linear-gradient(180deg,#2a201a,#1a1310)}
 html[data-theme="ember"] #main{background:radial-gradient(circle at 50% 0,#33261d,#170f0b 70%)}
+body.doc #langGlobe,body.doc #langPanel{display:none!important}
