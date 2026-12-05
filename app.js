@@ -639,8 +639,6 @@ async function aiExplainAlt(text,context){
 }
 
 function explainSel(t){
- const msg='اشرحلي الجزء ده من الملف بالعربي المصري البسيط، شرح دقيق ومطابق للنص، وسيب المصطلحات العلمية والطبية بالإنجليزي زي ما هي:\n\n'+t;
- const share=()=>{copyText(msg);try{window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank')}catch(e){}toast('اتنسخ، والصقه في شات المساعد وابعته')};
  const p=selPg||curPage();
  sheet((s,mk)=>{
   const h=document.createElement('h3');h.textContent=__T('📖 شرح');s.appendChild(h);
@@ -681,7 +679,6 @@ function explainSel(t){
     });
    }
   });
-  mk(__T('ابعت للمساعد (واتساب)'),'g',share);
  });
 }
 pop.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;const t=selTxt,p=selPg;pop.style.display='none';try{getSelection().removeAllRanges()}catch(x){}
