@@ -517,6 +517,7 @@ const SCI_SYS=['انت مترجم علمي طبي محترف بيترجم لطا
 '5) مفيش مقدمات ولا تعليق ولا ملاحظات: ابعت الترجمة بس.',
 '6) نص عادي: ممنوع markdown أو نجوم ** أو عناوين.'].join('\n');
 async function aiSciTr(q){
+ try{const p=await aiProxy('translate',q,'');if(p)return p}catch(e){}
  const r=await postJSON('https://text.pollinations.ai/openai',JSON.stringify({model:'openai-fast',messages:[{role:'system',content:SCI_SYS},{role:'user',content:q}],max_tokens:1200}),25000);
  const c=r.j&&r.j.choices&&r.j.choices[0]&&r.j.choices[0].message&&r.j.choices[0].message.content;
  if(r.ok&&c)return String(c).trim();
@@ -525,7 +526,7 @@ function chunk(t,max){const out=[];let cur='';(t.replace(/\s+\n/g,'\n').match(/[
 async function openTrans(pre,auto){if(!pdf){toast('افتح ملف الأول');return}const p=curPage();const txt=pre!=null?pre:(await pageText(p)).replace(/[ \t]+/g,' ').trim();
  sheet((s,mk)=>{const h=document.createElement('h3');h.textContent='🌐 ترجمة للعربي (صفحة '+p+')';s.appendChild(h);
   const n=document.createElement('div');n.style.cssText='font-size:13px;color:var(--mute);line-height:1.7';n.textContent='اختار جزء من النص واضغط الزرار اللي تحبه: «ترجمة عادية» = Google Translate زي ما هو. «ترجمة علمية» = ذكاء اصطناعي بيترجم بمصطلحات طبية صح، ولو مش متاح بيشتغل Google + قاموس طبي مدمج في التطبيق.';s.appendChild(n);
-  privNote(s,'⚠️ تنبيه خصوصية: النص اللي في الصندوق ده بيتبعت لخدمة Google Translate، ولخدمة ذكاء اصطناعي مجانية اسمها Pollinations AI في الترجمة العلمية، عشان يتترجم. باقي الملف مابيتبعتش. متضغطش "ترجم" لو النص حساس.','النص اللي في الصندوق بيتبعت لخدمة ترجمة خارجية.');const ta=document.createElement('textarea');ta.value=txt.slice(0,8000);ta.dir='auto';ta.placeholder='مفيش نص في الصفحة دي (ممكن تكون صورة). اكتب أو الصق النص هنا.';s.appendChild(ta);
+  privNote(s,'⚠️ تنبيه خصوصية: النص اللي في الصندوق ده بيتبعت لخدمة Google Translate، ولخدمة ذكاء اصطناعي (Google Gemini عن طريق سيرفر التطبيق) في الترجمة العلمية، عشان يتترجم. باقي الملف مابيتبعتش. متضغطش "ترجم" لو النص حساس.','النص اللي في الصندوق بيتبعت لخدمة ترجمة خارجية.');const ta=document.createElement('textarea');ta.value=txt.slice(0,8000);ta.dir='auto';ta.placeholder='مفيش نص في الصفحة دي (ممكن تكون صورة). اكتب أو الصق النص هنا.';s.appendChild(ta);
   const out=document.createElement('div');
   const run=async (src,mode)=>{src=src.trim();out.innerHTML='';if(!src){out.textContent='مفيش نص للترجمة';return}
    const sci=mode=='sci';
@@ -607,6 +608,14 @@ pop.addEventListener('pointerdown',e=>e.preventDefault());pop.addEventListener('
 function copyText(t){let ok=false;try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(e){}
  if(ok)toast('اتنسخ ✓');else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('اتنسخ ✓'),()=>toast('النسخ مش متاح هنا، استخدم زرار نسخ الأندرويد'));else toast('النسخ مش متاح هنا')}
 const EXPLAIN_API=(window.__EXPLAIN_API||'https://ziad-pdfstudy.netlify.app/.netlify/functions/explain');
+const AI_PROXY=(window.__AI_PROXY||'https://pdfstudy.vercel.app/api/ai');
+function aiProxy(mode,text,context){
+ return postJSON(AI_PROXY,JSON.stringify({mode:mode,text:text,context:context||''}),30000).then(r=>{
+  const t=r.j&&(r.j.text||r.j.translation);
+  if(r.ok&&t)return String(t).trim();
+  throw Error((r.j&&(r.j.detail||r.j.error))||('HTTP '+r.status));
+ })}
+
 const EXPLAIN_SYS=['انت مساعد مذاكرة لطالب طب مصري بيفهم عربي مصري.','هتوصلك "النص المحدد" اللي الطالب معلّم عليه، وكمان "سياق الصفحة" اللي حواليه.',
  'المطلوب: شرح للنص المحدد بالعربي المصري البسيط، دقيق ومطابق للمعنى العلمي، ومبني على فهم النص في سياقه.',
  'قواعد:','1) افهم النص الأول من سياقه (مصطلح ناقص، اختصار، أو جملة مبتورة توضح من السياق).',
@@ -623,6 +632,7 @@ function postJSON(url,payload,ms){return new Promise((res,rej)=>{
 async function pageContext(p){try{const t=await pageText(p);return String(t||'').replace(/\s+/g,' ').trim().slice(0,2000)}catch(e){return''}}
 function explainPrompt(text,context){return 'النص المحدد:\n'+text+(context?'\n\nسياق الصفحة (للتوضيح بس):\n'+context:'')}
 async function aiExplain(text,context){
+ try{const p=await aiProxy('explain',text,context);if(p)return p}catch(e){}
  try{
   const r=await postJSON('https://text.pollinations.ai/openai',JSON.stringify({model:'openai-fast',messages:[{role:'system',content:EXPLAIN_SYS},{role:'user',content:explainPrompt(text,context)}],max_tokens:700}),30000);
   const c=r.j&&r.j.choices&&r.j.choices[0]&&r.j.choices[0].message&&r.j.choices[0].message.content;
@@ -643,7 +653,7 @@ function explainSel(t){
  sheet((s,mk)=>{
   const h=document.createElement('h3');h.textContent=__T('📖 شرح');s.appendChild(h);
   const q=document.createElement('div');q.style.cssText='font-size:13px;line-height:1.8;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;max-height:80px;overflow:auto;direction:auto;text-align:start';q.textContent=t;s.appendChild(q);
-  const dest=document.createElement('div');dest.style.cssText='font-size:12px;color:var(--mute);line-height:1.6;margin:2px 0 6px';dest.textContent=__T('اللي هيتبعت: النص المحدد بس، لخدمة ذكاء اصطناعي مجانية اسمها Pollinations AI. مفيش حاجة بتتبعت غير لما تدوس "اشرح".');s.appendChild(dest);
+  const dest=document.createElement('div');dest.style.cssText='font-size:12px;color:var(--mute);line-height:1.6;margin:2px 0 6px';dest.textContent=__T('اللي هيتبعت: النص المحدد بس، لخدمة ذكاء اصطناعي (Google Gemini عن طريق سيرفر التطبيق). مفيش حاجة بتتبعت غير لما تدوس "اشرح".');s.appendChild(dest);
   const out=document.createElement('div');out.style.cssText='font-size:15px;line-height:1.95;white-space:pre-wrap;text-align:start';s.appendChild(out);
   const st=document.createElement('div');st.style.cssText='font-size:13px;color:var(--mute)';s.appendChild(st);
   let altBtn=null;
