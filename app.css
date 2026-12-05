@@ -45,7 +45,7 @@ html,body{margin:0;height:100%;font-family:"Segoe UI",Tahoma,Arial,sans-serif;ba
 #drop .go{display:inline-block;margin-top:14px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;padding:16px 30px;border-radius:12px;cursor:pointer;font-size:19px;position:relative;overflow:hidden}
 .pick{position:relative;overflow:hidden}
 .pick input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:200px;margin:0;padding:0;z-index:2}
-textarea.tx{position:absolute;z-index:5;background:rgba(255,255,255,.92);border:1px dashed var(--acc);font-family:inherit;resize:both;min-width:120px;min-height:34px;outline:none;padding:2px;margin:0;overflow:hidden;color:#000}
+textarea.tx{position:absolute;z-index:5;background:transparent;border:0;box-shadow:none;font-family:"Segoe UI",Tahoma,Arial,sans-serif;resize:none;min-width:40px;min-height:0;outline:none;padding:0;margin:0;overflow:hidden;color:#000;caret-color:#1c3d99;white-space:pre-wrap;word-break:break-word}
 #toast{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 18px;border-radius:12px;z-index:60;display:none;max-width:90%;text-align:center}
 #sheet{position:absolute;left:0;right:0;bottom:0;max-height:85%;overflow:auto;z-index:50;background:var(--panel);border-top:2px solid var(--acc);border-radius:18px 18px 0 0;padding:14px;direction:rtl;display:none;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
 #sheet h3{margin:0 0 8px}
@@ -130,7 +130,7 @@ html[dir="ltr"] #nav,html[dir="ltr"] #drawer,html[dir="ltr"] #sheet,html[dir="lt
 .infolink:hover{color:#c4b5fd}
 
 /* v7: floating text toolbar + editing box */
-.txbar{position:absolute;z-index:9;display:flex;align-items:center;gap:4px;flex-wrap:wrap;background:rgba(22,24,31,.97);border:1px solid #3d4359;border-radius:12px;padding:5px 6px;box-shadow:0 8px 22px rgba(0,0,0,.55);max-width:calc(100% - 4px);direction:ltr}
+.txbar{position:absolute;z-index:9;display:flex;align-items:center;gap:4px;flex-wrap:wrap;row-gap:6px;background:rgba(22,24,31,.97);border:1px solid #3d4359;border-radius:12px;padding:5px 6px;box-shadow:0 8px 22px rgba(0,0,0,.55);max-width:calc(100% - 4px);direction:ltr}
 .txbar button{min-width:30px;height:30px;padding:0 6px;border-radius:9px;border:1px solid #454b63;background:#2b3040;color:#eceef4;font:600 15px/1 "Segoe UI",Tahoma,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .txbar button:active{transform:scale(.93)}
 .txbar button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#fff}
@@ -138,7 +138,7 @@ html[dir="ltr"] #nav,html[dir="ltr"] #drawer,html[dir="ltr"] #sheet,html[dir="lt
 .txbar .sw2.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.22)}
 .txbar .ok{background:linear-gradient(135deg,#2f9e44,#1f7a33);border-color:transparent;color:#fff}
 .txbar .del{background:#7f2a2a;border-color:#a44444}
-textarea.tx{z-index:8;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.35);line-height:1.25}
+textarea.tx{z-index:8;border-radius:0;box-shadow:none;line-height:1.25}
 
 #delx{position:absolute;top:6px;left:6px;z-index:7;width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.10);background:rgba(20,20,30,.30);color:#fff;font-size:10px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;font-family:inherit;opacity:.55;touch-action:manipulation}
 #delx:active{opacity:1;background:rgba(190,40,40,.8)}
@@ -183,3 +183,4 @@ html[data-theme] .note{background-color:#fffefa!important;color:#1b1b1b!importan
 html[data-theme] .note textarea.nt{color:#1b1b1b!important;caret-color:#1c3d99!important}
 html[data-theme] .note .nh{color:#3a362a!important}
 html[data-theme] .note .nh button{color:#1b1b1b!important;background:#fff!important}
+.txbar .tsl{width:70px;height:20px;margin:0 2px;accent-color:#7d8bff;cursor:pointer}
