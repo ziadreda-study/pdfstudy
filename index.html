@@ -7,7 +7,7 @@
 <link rel="alternate" hreflang="de" href="https://ziad-pdfstudy.netlify.app/de/">
 <link rel="alternate" hreflang="it" href="https://ziad-pdfstudy.netlify.app/it/">
 <link rel="alternate" hreflang="x-default" href="https://ziad-pdfstudy.netlify.app/">
-<link rel="stylesheet" href="app.css?v=34"><link rel="stylesheet" href="calc.css?v=34"><style>html,body{overflow:hidden;margin:0}</style></head><body><div id="booting" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#14151a;color:#9aa3b2;font:15px/1.6 sans-serif;z-index:2000;direction:rtl;text-align:center;padding:20px">📘 مذاكرتك<br>جاري التحميل…</div><div id="root"><div id="wrap">
+<script>try{var __th=localStorage.getItem('pdfstudy:theme');if(__th&&__th!='blue')document.documentElement.setAttribute('data-theme',__th)}catch(e){}</script><link rel="stylesheet" href="app.css?v=35"><link rel="stylesheet" href="calc.css?v=35"><style>html,body{overflow:hidden;margin:0}</style></head><body><div id="booting" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#14151a;color:#9aa3b2;font:15px/1.6 sans-serif;z-index:2000;direction:rtl;text-align:center;padding:20px">📘 مذاكرتك<br>جاري التحميل…</div><div id="root"><div id="wrap">
 <div id="nav">
  <button id="prev" class="nb big" title="السابق">‹</button>
  <span class="pg" dir="ltr"><input id="pn" type="number" min="1" value="1"><span id="pt">/0</span></span>
@@ -16,7 +16,7 @@
  <span id="info"></span>
 </div>
 <div id="body">
- <div id="main"><div id="drop"><h1>📘 مذاكرتك</h1><p>اضغط الزرار واختار ملف: PDF أو PowerPoint (pptx) أو Word (docx) أو نص أو صورة.<br>هايلايت، رسم، كتابة، ممحاة، ترجمة للعربي، وبعدين احفظ نسخة عليها شخبطتك.<br>الملف مابيتبعتش لأي مكان، كله على جهازك.</p><label class="go pick">اختار ملف<input id="file2" type="file"></label></div></div>
+ <div id="main"><div id="drop"><h1>📘 مذاكرتك</h1><p>اضغط الزرار واختار ملف: PDF أو PowerPoint (pptx) أو Word (docx) أو نص أو صورة.<br>هايلايت، رسم، كتابة، ممحاة، ترجمة للعربي، وبعدين احفظ نسخة عليها شخبطتك.<br>الملف مابيتبعتش لأي مكان، كله على جهازك.</p><label class="go pick">اختار ملف<input id="file2" type="file"></label><div id="themes" role="group" aria-label="المظهر"><span>المظهر</span><button class="th on" data-th="blue" aria-label="أزرق داكن"><i style="background:linear-gradient(135deg,#6c7bff,#8b5cf6)"></i></button><button class="th" data-th="light" aria-label="فاتح"><i style="background:linear-gradient(135deg,#ffffff,#d7dcea);box-shadow:inset 0 0 0 1px #c3cad9"></i></button><button class="th" data-th="forest" aria-label="أخضر"><i style="background:linear-gradient(135deg,#2fb98a,#1f9d75)"></i></button><button class="th" data-th="ember" aria-label="دافئ"><i style="background:linear-gradient(135deg,#e08a3c,#c2612f)"></i></button></div></div></div>
  <div id="dock">
   <button id="handle" aria-label="الأدوات"><span></span></button>
   <div id="drawer">
@@ -71,4 +71,4 @@
 </div>
 <div id="toast"></div>
 </div>
-</div><script src="calc.js?v=34"></script><script src="i18n.js?v=34"></script><script type="module" src="main.js?v=34"></script></body></html>
+</div><script>(function(){var el=document.documentElement,box=document.getElementById('themes');if(!box)return;function set(t){t=t||'blue';if(t!='blue')el.setAttribute('data-theme',t);else el.removeAttribute('data-theme');try{localStorage.setItem('pdfstudy:theme',t)}catch(e){}var bs=box.querySelectorAll('.th');for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',(bs[i].getAttribute('data-th')||'blue')==t)}var cur='blue';try{cur=localStorage.getItem('pdfstudy:theme')||'blue'}catch(e){}set(cur);box.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('.th'):null;if(b)set(b.getAttribute('data-th'))})})();</script><script src="calc.js?v=35"></script><script src="i18n.js?v=35"></script><script type="module" src="main.js?v=35"></script></body></html>
