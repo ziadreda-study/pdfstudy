@@ -63,7 +63,7 @@ textarea.tx{position:absolute;z-index:5;background:rgba(255,255,255,.92);border:
 .night .page canvas:not(.ov){filter:invert(1) hue-rotate(180deg)}
 #tbadge{position:absolute;top:60px;left:8px;background:#c92a2a;color:#fff;padding:4px 10px;border-radius:14px;z-index:35;display:none;font-size:14px}
 
-.tl{position:absolute;inset:0;z-index:1;overflow:hidden;line-height:1;-webkit-user-select:text;user-select:text}
+.tl{position:absolute;inset:0;z-index:1;overflow:hidden;line-height:1;direction:ltr;unicode-bidi:plaintext;-webkit-user-select:text;user-select:text}
 .tl span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;-webkit-user-select:text;user-select:text}
 .tl ::selection{background:rgba(88,101,242,.4);color:transparent}
 #main.focus .page:not(.foc){display:none}
