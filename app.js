@@ -140,8 +140,6 @@ function showBar(pg,o){hideBar();const b=document.createElement('div');b.classNa
  ls.onpointerdown=ev=>ev.stopPropagation();
  ls.oninput=()=>{o.lh=(+ls.value)/100;redraw(pg);placeBar(pg,o)};ls.onchange=()=>commit();b.appendChild(ls);
  mk('B','عريض',()=>{o.b=!o.b;commit();redraw(pg);showBar(pg,o)},o.b?'on':'');
- mk('✏️','تعديل النص',()=>editText(pg,o));
- mk('⧉','تكرار',()=>{const c={t:'text',c:o.c,x:o.x+10,y:o.y+10,fs:o.fs,v:o.v};if(o.b)c.b=1;list(pg.i-1).push(c);commit();redraw(pg);selectObj(pg,c)});
  mk('🗑','حذف',()=>{ann[pg.i-1]=list(pg.i-1).filter(z=>z!==o);clearSel();commit()},'del');
  mk('✓','تم',()=>clearSel(),'ok');
  pg.div.appendChild(b);bar=b;placeBar(pg,o)}
@@ -926,4 +924,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
-                                                                                                                                              }
+                        }
