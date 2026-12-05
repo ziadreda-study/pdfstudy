@@ -142,3 +142,21 @@ textarea.tx{z-index:8;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.35);li
 
 #delx{position:absolute;top:46px;left:6px;z-index:7;width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.10);background:rgba(20,20,30,.30);color:#fff;font-size:10px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;font-family:inherit;opacity:.55;touch-action:manipulation}
 #delx:active{opacity:1;background:rgba(190,40,40,.8)}
+/* themes: start screen selector */
+#themes{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 2px;font-size:12px;color:var(--mute)}
+#themes span{opacity:.8}
+#themes .th{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);padding:0;cursor:pointer;background:transparent;display:flex;align-items:center;justify-content:center;transition:box-shadow .15s ease}
+#themes .th i{width:15px;height:15px;border-radius:50%;display:block}
+#themes .th.on{box-shadow:0 0 0 2px var(--acc)}
+#themes .th:active{opacity:.8}
+html[data-theme="light"]{--bg:#f4f6fb;--panel:#ffffff;--panel2:#e9edf6;--line:#d3d9e8;--ink:#161821;--mute:#5a6274;--acc:#3f57d6;--acc2:#7a3fe0}
+html[data-theme="light"] #nav{background:linear-gradient(180deg,#ffffff,#edf0f7)}
+html[data-theme="light"] #pn{background:#fff}
+html[data-theme="light"] #drop{background:rgba(63,87,214,.05)}
+html[data-theme="light"] #langGlobe{background:#ffffffee;color:#161821}
+html[data-theme="light"] #langPanel{background:#fff;border-color:var(--acc)}
+html[data-theme="light"] #langPanel button{color:#161821}
+html[data-theme="forest"]{--bg:#0d1a16;--panel:#13251f;--panel2:#1a3129;--line:#27453a;--ink:#e9f5ef;--mute:#8fa9a0;--acc:#2fb98a;--acc2:#1f9d75}
+html[data-theme="forest"] #nav{background:linear-gradient(180deg,#182e27,#102019)}
+html[data-theme="ember"]{--bg:#1b1410;--panel:#241b15;--panel2:#2f231a;--line:#43332a;--ink:#f4ece3;--mute:#b09b8a;--acc:#e08a3c;--acc2:#c2612f}
+html[data-theme="ember"] #nav{background:linear-gradient(180deg,#2a201a,#1a1310)}
