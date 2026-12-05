@@ -39,7 +39,7 @@ html,body{margin:0;height:100%;font-family:"Segoe UI",Tahoma,Arial,sans-serif;ba
 #color{width:100%;height:34px;border:none;background:none;padding:0;margin-bottom:6px}
 #size{width:100%;margin:2px 0 10px}
 .zv{display:block;text-align:center;font-size:12px;color:var(--mute);margin:6px 0}
-#drop{margin-top:20px;text-align:center;border:2px dashed var(--acc);border-radius:18px;padding:36px 16px;max-width:520px;background:rgba(108,123,255,.06)}
+#drop{margin-top:20px;text-align:center;border:2px dashed var(--acc);border-radius:18px;padding:36px 16px;max-width:520px;background:rgba(255,255,255,.05)}
 #drop h1{margin:0 0 10px}
 #drop p{opacity:.8;line-height:1.8;font-size:14px}
 #drop .go{display:inline-block;margin-top:14px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;padding:16px 30px;border-radius:12px;cursor:pointer;font-size:19px;position:relative;overflow:hidden}
@@ -144,11 +144,11 @@ textarea.tx{z-index:8;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.35);li
 #delx:active{opacity:1;background:rgba(190,40,40,.8)}
 /* themes: start screen selector */
 #themes{display:flex;align-items:center;justify-content:center;gap:8px;margin:18px 0 2px;font-size:12px;color:var(--mute);flex-wrap:wrap}
-#themes span{opacity:.8;margin-inline-end:2px}
+#themes span{opacity:.92;margin-inline-end:2px}
 #themes .th{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);padding:0;cursor:pointer;background:transparent;display:flex;align-items:center;justify-content:center;transition:box-shadow .15s ease}
 #themes .th i{width:14px;height:14px;border-radius:50%;display:block}
 #themes .th.on{box-shadow:0 0 0 2px var(--acc)}
-#themes .th:active{opacity:.8}
+#themes .th:active{opacity:.85}
 html[data-theme="black"]{--bg:#000000;--panel:#0a0a0c;--panel2:#131316;--line:#232329;--ink:#f2f3f6;--mute:#9b9ba4;--acc:#8b93a7;--acc2:#5c6478}
 html[data-theme="black"] #nav{background:linear-gradient(180deg,#131316,#000000)}
 html[data-theme="black"] #main{background:radial-gradient(circle at 50% 0,#141418,#000000 70%)}
@@ -174,3 +174,12 @@ body.doc #langGlobe,body.doc #langPanel{display:none!important}
 #delc button{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.10);background:rgba(20,20,30,.30);color:#fff;font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font-family:inherit;opacity:.55;touch-action:manipulation}
 #delc .dcy{background:rgba(190,40,40,.55);border-color:rgba(190,40,40,.7);opacity:.8}
 #delc button:active{opacity:1}
+
+/* content isolation: theme colours the chrome only, never the document or what is written on it */
+html[data-theme] .page{background:#fff!important}
+html[data-theme] body:not(.night) .page canvas:not(.ov){filter:none!important;opacity:1!important;mix-blend-mode:normal!important}
+html[data-theme] .page .tl span{color:transparent!important}
+html[data-theme] .note{background-color:#fffefa!important;color:#1b1b1b!important}
+html[data-theme] .note textarea.nt{color:#1b1b1b!important;caret-color:#1c3d99!important}
+html[data-theme] .note .nh{color:#3a362a!important}
+html[data-theme] .note .nh button{color:#1b1b1b!important;background:#fff!important}
