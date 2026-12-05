@@ -246,27 +246,27 @@ function startText(pg,x,y,ed){
  const fs=ed?tFs(ed):Math.max(18,size*4+8);
  const X0=(ed?ed.x:x),Y0=(ed?ed.y:y);
  ta.style.left=X0*scale+'px';ta.style.top=Y0*scale+'px';
- const px=fs*scale,kk=Math.max(1,16/px);
+ const px=fs*scale,kk=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?Math.max(1,16/px):1;
  ta.style.fontSize=(px*kk)+'px';ta.style.transformOrigin='top left';ta.style.transform='scale('+(1/kk)+')';
  ta.style.color=ed?ed.c:color;ta.style.lineHeight=(ed?tLH(ed):1.25);
  const WU=Math.max(60,pg.vp.width-X0-6/scale);
- const avail=Math.max(140,pg.vp.width*scale-X0*scale-6);
- ta.style.width=((ed?Math.min(avail,Math.max(160,tWidth(ed)*scale+26)):avail)*kk)+'px';
+ const avail=Math.max(40,pg.vp.width*scale-X0*scale-6);
+ ta.style.width=((ed?Math.min(avail,Math.max(40,tWidth(ed)*scale+26)):avail)*kk)+'px';
  if(ed){ta.value=ed.v;ta.style.fontWeight=ed.b?'700':'400'}
  pg.div.appendChild(ta);
  const fit=()=>{ta.style.height='auto';ta.style.height=Math.max(Math.round(fs*scale*1.35),ta.scrollHeight)+'px'};ta.addEventListener('input',fit);setTimeout(fit,0);
- const scEl=$('#main'),st0=scEl?scEl.scrollTop:0;
+ const scEl=$('#main'),st0=scEl?scEl.scrollTop:0,sl0=scEl?scEl.scrollLeft:0;
+ const lock=()=>{if(scEl&&(scEl.scrollTop!==st0||scEl.scrollLeft!==sl0)){scEl.scrollTop=st0;scEl.scrollLeft=sl0}};scEl&&scEl.addEventListener('scroll',lock);
  try{ta.focus({preventScroll:true})}catch(e){ta.focus()}
  try{ta.setSelectionRange(ta.value.length,ta.value.length)}catch(e){}
  requestAnimationFrame(()=>{if(scEl&&scEl.scrollTop!==st0)scEl.scrollTop=st0});
  let done=false;
- const fin=()=>{if(done)return;done=true;if(taOpen===ta)taOpen=null;const v=ta.value.replace(/\s+$/,'');ta.remove();
+ const fin=()=>{if(done)return;done=true;scEl&&scEl.removeEventListener('scroll',lock);if(taOpen===ta)taOpen=null;const v=ta.value.replace(/\s+$/,'');ta.remove();
   if(ed){if(v){ed.v=v;if(!ed.w)ed.w=WU;commit();redraw(pg);selectObj(pg,ed)}else{ann[pg.i-1]=list(pg.i-1).filter(z=>z!==ed);clearSel();commit()}}
   else if(v){const o={t:'text',c:color,x,y,fs,lh:1.25,w:WU,v};list(pg.i-1).push(o);commit();redraw(pg);selectObj(pg,o)}};
  ta.onblur=fin;
  ta.onkeydown=e=>{if(e.key=='Escape'){ta.value=ed?ed.v:'';ta.blur()}else if(e.key=='Enter'&&(e.ctrlKey||e.metaKey))ta.blur()};
- toast(__T(ed?'عدّل النص، وبعدين اضغط برّه':'اكتب النص، وبعدين اضغط عليه تاني عشان تحركه أو تعدله'));
-}
+ }
 function editText(pg,o){hideBar();startText(pg,o.x,o.y,o)}
 // zoom
 async function zoom(f){if(!pdf)return;const W=document.getElementById('main'),y=W.scrollTop/Math.max(1,W.scrollHeight);scale=Math.min(4,Math.max(.4,scale*f));await build(false);W.scrollTop=y*W.scrollHeight}
@@ -931,4 +931,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
-                                                                              }
+ }
