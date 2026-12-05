@@ -97,8 +97,12 @@ function list(i){return ann[i]=ann[i]||[]}
 // ===== v7: advanced text objects (select, move, resize, color, edit) =====
 let sel=null,bar=null,lastTapT=0,lastTapO=null,lastTapE=null,taOpen=null;
 function tFs(o){return o.fs||14}
-function tLines(o){return String(o.v==null?'':o.v).split('\n')}
-function tWidth(o){const c=mc;c.font=(o.b?'bold ':'')+tFs(o)+'px '+FF;let w=0;tLines(o).forEach(l=>{c.direction=RTL(l)?'rtl':'ltr';w=Math.max(w,c.measureText(l).width)});return Math.max(w,tFs(o)*.6)}
+function tLines(o){const raw=String(o.v==null?'':o.v).split('\n');const cap=o.w||0;if(!cap)return raw;
+ const c=mc;c.font=(o.b?'bold ':'')+tFs(o)+'px '+FF;const out=[];
+ raw.forEach(l=>{const ws=l.split(' ');let cur='';ws.forEach(w=>{const t=cur?cur+' '+w:w;c.direction=RTL(t)?'rtl':'ltr';
+  if(c.measureText(t).width>cap&&cur){out.push(cur);cur=w}else cur=t});out.push(cur)});
+ return out.length?out:['']}
+function tWidth(o){const c=mc;c.font=(o.b?'bold ':'')+tFs(o)+'px '+FF;let w=0;tLines(o).forEach(l=>{c.direction=RTL(l)?'rtl':'ltr';w=Math.max(w,c.measureText(l).width)});const m=Math.max(w,tFs(o)*.6);return o.w?Math.min(m,o.w):m}
 function tLH(o){return o.lh||1.25}
 function tHeight(o){return tLines(o).length*tFs(o)*tLH(o)}
 function tBox(o){return[o.x,o.y,o.x+tWidth(o),o.y+tHeight(o)]}
@@ -241,6 +245,7 @@ function startText(pg,x,y,ed){
  const X0=(ed?ed.x:x),Y0=(ed?ed.y:y);
  ta.style.left=X0*scale+'px';ta.style.top=Y0*scale+'px';
  ta.style.fontSize=fs*scale+'px';ta.style.color=ed?ed.c:color;ta.style.lineHeight=(ed?tLH(ed):1.25);
+ const WU=Math.max(60,pg.vp.width-X0-6/scale);
  const avail=Math.max(140,pg.vp.width*scale-X0*scale-6);
  ta.style.width=(ed?Math.min(avail,Math.max(160,tWidth(ed)*scale+26)):avail)+'px';
  if(ed){ta.value=ed.v;ta.style.fontWeight=ed.b?'700':'400'}
@@ -249,8 +254,8 @@ function startText(pg,x,y,ed){
  ta.focus();try{ta.setSelectionRange(ta.value.length,ta.value.length)}catch(e){}
  let done=false;
  const fin=()=>{if(done)return;done=true;if(taOpen===ta)taOpen=null;const v=ta.value.replace(/\s+$/,'');ta.remove();
-  if(ed){if(v){ed.v=v;commit();redraw(pg);selectObj(pg,ed)}else{ann[pg.i-1]=list(pg.i-1).filter(z=>z!==ed);clearSel();commit()}}
-  else if(v){const o={t:'text',c:color,x,y,fs,lh:1.25,v};list(pg.i-1).push(o);commit();redraw(pg);selectObj(pg,o)}};
+  if(ed){if(v){ed.v=v;if(!ed.w)ed.w=WU;commit();redraw(pg);selectObj(pg,ed)}else{ann[pg.i-1]=list(pg.i-1).filter(z=>z!==ed);clearSel();commit()}}
+  else if(v){const o={t:'text',c:color,x,y,fs,lh:1.25,w:WU,v};list(pg.i-1).push(o);commit();redraw(pg);selectObj(pg,o)}};
  ta.onblur=fin;
  ta.onkeydown=e=>{if(e.key=='Escape'){ta.value=ed?ed.v:'';ta.blur()}else if(e.key=='Enter'&&(e.ctrlKey||e.metaKey))ta.blur()};
  toast(__T(ed?'عدّل النص، وبعدين اضغط برّه':'اكتب النص، وبعدين اضغط عليه تاني عشان تحركه أو تعدله'));
@@ -919,4 +924,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
- }
+  }
