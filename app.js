@@ -643,7 +643,7 @@ function explainSel(t){
  sheet((s,mk)=>{
   const h=document.createElement('h3');h.textContent=__T('📖 شرح');s.appendChild(h);
   const q=document.createElement('div');q.style.cssText='font-size:13px;line-height:1.8;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;max-height:80px;overflow:auto;direction:auto;text-align:start';q.textContent=t;s.appendChild(q);
-  const dest=document.createElement('div');dest.style.cssText='font-size:12px;color:var(--mute);line-height:1.6;margin:2px 0 6px';dest.textContent=__T('اللي هيتبعت: النص المحدد بس، لخدمة ذكاء اصطناعي مجانية اسمها Pollinations AI. مفيش حاجة بتتبعت غير لما تدوس "اشرح دلوقتي".');s.appendChild(dest);
+  const dest=document.createElement('div');dest.style.cssText='font-size:12px;color:var(--mute);line-height:1.6;margin:2px 0 6px';dest.textContent=__T('اللي هيتبعت: النص المحدد بس، لخدمة ذكاء اصطناعي مجانية اسمها Pollinations AI. مفيش حاجة بتتبعت غير لما تدوس "اشرح".');s.appendChild(dest);
   const out=document.createElement('div');out.style.cssText='font-size:15px;line-height:1.95;white-space:pre-wrap;text-align:start';s.appendChild(out);
   const st=document.createElement('div');st.style.cssText='font-size:13px;color:var(--mute)';s.appendChild(st);
   let ctx='',prev=null,altBtn=null;
@@ -658,7 +658,7 @@ function explainSel(t){
    s.insertBefore(prev,out);
    const nt=document.createElement('div');nt.style.cssText='font-size:11px;color:var(--mute);margin-top:4px';nt.textContent=__T('ده اللي هيتبعت زيادة، من غير أي تعديل');prev.appendChild(nt);
   });
-  const go=mk(__T('اشرح دلوقتي'),'',async()=>{
+  const go=mk(__T('اشرح'),'',async()=>{
    go.disabled=true;go.style.opacity='.6';out.textContent='';st.style.color='var(--mute)';st.textContent=__T('بجهز الشرح...');
    try{
     const ex=await aiExplain(t,ctx);
