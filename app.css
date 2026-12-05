@@ -78,7 +78,7 @@ textarea.tx{position:absolute;z-index:5;background:rgba(255,255,255,.92);border:
 .note .nh button{background:#fff8;border:0;border-radius:6px;font-size:12px;padding:3px 6px;font-family:inherit;cursor:pointer}
 .note textarea.nt{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;outline:0;resize:none;color:#222;padding:4px 7px 0;margin:0;font-family:inherit;box-sizing:border-box;overflow:hidden}
 .note canvas.ni{position:absolute;inset:0;touch-action:none;z-index:2;background:transparent;display:block}
-.note .ng{position:absolute;right:0;bottom:0;width:26px;height:26px;z-index:3;touch-action:none;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#b3a02b 50%)}
+.note .ng{position:absolute;right:0;bottom:0;width:26px;height:26px;z-index:3;touch-action:none;cursor:nwse-resize;background:none}
 .tb.pick{cursor:pointer}
 
 #dock{margin-right:14px;background:var(--panel)}
@@ -113,7 +113,7 @@ body.land #sheet button.sb{padding:9px 12px;margin:3px 0}
 .note .nh button{background:#fff!important;border:1px solid #cfcab8!important;min-width:34px;min-height:26px;font-size:18px!important;font-weight:700;line-height:1}
 .note textarea.nt{color:#1b1b1b!important;font-family:'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif;caret-color:#1c3d99}
 .note textarea.nt::placeholder{color:#8a8a8a}
-.note .ng{width:40px!important;height:40px!important;background:linear-gradient(135deg,transparent 55%,#8a8672 55%,#8a8672 62%,transparent 62%,transparent 72%,#8a8672 72%,#8a8672 79%,transparent 79%)!important;opacity:.85}
+.note .ng{width:40px!important;height:40px!important;background:none!important;opacity:0!important}
 @media (min-width:900px){#dock.open #drawer{width:220px}.tb{min-height:56px}}
 
 /* i18n: LTR overrides + language globe */
