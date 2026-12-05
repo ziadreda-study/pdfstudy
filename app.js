@@ -95,7 +95,7 @@ async function renderPage(pg){
 function list(i){return ann[i]=ann[i]||[]}
 
 // ===== v7: advanced text objects (select, move, resize, color, edit) =====
-let sel=null,bar=null,lastTapT=0,lastTapO=null,lastTapE=null;
+let sel=null,bar=null,lastTapT=0,lastTapO=null,lastTapE=null,taOpen=null;
 function tFs(o){return o.fs||14}
 function tLines(o){return String(o.v==null?'':o.v).split('\n')}
 function tWidth(o){const c=mc;c.font=(o.b?'bold ':'')+tFs(o)+'px '+FF;let w=0;tLines(o).forEach(l=>{c.direction=RTL(l)?'rtl':'ltr';w=Math.max(w,c.measureText(l).width)});return Math.max(w,tFs(o)*.6)}
@@ -196,6 +196,7 @@ function attach(pg){
     if(lastTapO===hit&&now-lastTapT<420){lastTapO=null;lastTapT=0;editText(pg,hit);return}
     lastTapT=now;lastTapO=hit;selectObj(pg,hit);
     o.setPointerCapture(e.pointerId);drag=true;changed=false;mv={k:'move',o:hit,x0:hit.x,y0:hit.y,px:x,py:y};return}
+   if(taOpen)return;
    const hasT=list(pg.i-1).some(z=>z.t=='text'),nn=Date.now();
    if(hasT&&!(lastTapE&&nn-lastTapE.t<450&&Math.hypot(x-lastTapE.x,y-lastTapE.y)<40)){lastTapE={t:nn,x,y};toast(__T('دبل تاتش عشان تكتب نص جديد'));return}
    lastTapE=null;clearSel();startText(pg,x,y);return}
@@ -235,6 +236,7 @@ function attach(pg){
 }
 function startText(pg,x,y,ed){
  const ta=document.createElement('textarea');ta.className='tx';ta.dir='auto';
+ taOpen=ta;
  const fs=ed?tFs(ed):Math.max(10,size*2+8);
  const X0=(ed?ed.x:x),Y0=(ed?ed.y:y);
  ta.style.left=X0*scale+'px';ta.style.top=Y0*scale+'px';
@@ -246,7 +248,7 @@ function startText(pg,x,y,ed){
  const fit=()=>{ta.style.height='auto';ta.style.height=Math.max(Math.round(fs*scale*1.35),ta.scrollHeight)+'px'};ta.addEventListener('input',fit);setTimeout(fit,0);
  ta.focus();try{ta.setSelectionRange(ta.value.length,ta.value.length)}catch(e){}
  let done=false;
- const fin=()=>{if(done)return;done=true;const v=ta.value.replace(/\s+$/,'');ta.remove();
+ const fin=()=>{if(done)return;done=true;if(taOpen===ta)taOpen=null;const v=ta.value.replace(/\s+$/,'');ta.remove();
   if(ed){if(v){ed.v=v;commit();redraw(pg);selectObj(pg,ed)}else{ann[pg.i-1]=list(pg.i-1).filter(z=>z!==ed);clearSel();commit()}}
   else if(v){const o={t:'text',c:color,x,y,fs,lh:1.25,v};list(pg.i-1).push(o);commit();redraw(pg);selectObj(pg,o)}};
  ta.onblur=fin;
