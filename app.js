@@ -247,7 +247,7 @@ function startText(pg,x,y,ed){
  const X0=(ed?ed.x:x),Y0=(ed?ed.y:y);
  ta.style.left=X0*scale+'px';ta.style.top=Y0*scale+'px';
  const px=fs*scale,kk=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?Math.max(1,16/px):1;
- ta.style.fontSize=(px*kk)+'px';ta.style.transformOrigin='top left';ta.style.transform='scale('+(1/kk)+')';
+ ta.style.fontSize=(px*kk)+'px';ta.style.transformOrigin='top left';ta.style.textAlign='left';ta.style.transform='scale('+(1/kk)+')';
  ta.style.color=ed?ed.c:color;ta.style.lineHeight=(ed?tLH(ed):1.25);
  const WU=Math.max(60,pg.vp.width-X0-6/scale);
  const avail=Math.max(40,pg.vp.width*scale-X0*scale-6);
@@ -931,4 +931,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
-}
+                                                                                                                                                                                                                                                                                              }
