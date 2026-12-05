@@ -560,6 +560,7 @@ delx.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();delPage
 function visPage(){
  if(focusI)return focusI||1;
  if(!pages.length)return 1;
+ if(W_.scrollTop>=W_.scrollHeight-W_.clientHeight-4)return pages.length;
  const top=W_.scrollTop,bot=top+W_.clientHeight;let best=1,ba=-1;
  pages.forEach(function(p){const a=Math.min(bot,p.div.offsetTop+p.div.offsetHeight)-Math.max(top,p.div.offsetTop);if(a>ba){ba=a;best=p.i}});
  return best;
