@@ -160,3 +160,6 @@ html[data-theme="forest"]{--bg:#0d1a16;--panel:#13251f;--panel2:#1a3129;--line:#
 html[data-theme="forest"] #nav{background:linear-gradient(180deg,#182e27,#102019)}
 html[data-theme="ember"]{--bg:#1b1410;--panel:#241b15;--panel2:#2f231a;--line:#43332a;--ink:#f4ece3;--mute:#b09b8a;--acc:#e08a3c;--acc2:#c2612f}
 html[data-theme="ember"] #nav{background:linear-gradient(180deg,#2a201a,#1a1310)}
+html[data-theme="light"] #main{background:radial-gradient(circle at 50% 0,#ffffff,#e9edf7 70%)}
+html[data-theme="forest"] #main{background:radial-gradient(circle at 50% 0,#1b2f28,#0c1815 70%)}
+html[data-theme="ember"] #main{background:radial-gradient(circle at 50% 0,#33261d,#170f0b 70%)}
