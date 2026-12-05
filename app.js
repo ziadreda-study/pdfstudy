@@ -242,7 +242,7 @@ function attach(pg){
 }
 function startText(pg,x,y,ed){
  const ta=document.createElement('textarea');ta.className='tx';ta.dir='auto';
- taOpen=ta;
+ taOpen=ta;try{main.style.overflowX='hidden'}catch(e){}
  const fs=ed?tFs(ed):Math.max(18,size*4+8);
  const X0=(ed?ed.x:x),Y0=(ed?ed.y:y);
  ta.style.left=X0*scale+'px';ta.style.top=Y0*scale+'px';
@@ -261,7 +261,7 @@ function startText(pg,x,y,ed){
  try{ta.setSelectionRange(ta.value.length,ta.value.length)}catch(e){}
  requestAnimationFrame(()=>{if(scEl&&scEl.scrollTop!==st0)scEl.scrollTop=st0});
  let done=false;
- const fin=()=>{if(done)return;done=true;scEl&&scEl.removeEventListener('scroll',lock);if(taOpen===ta)taOpen=null;const v=ta.value.replace(/\s+$/,'');ta.remove();
+ const fin=()=>{if(done)return;done=true;scEl&&scEl.removeEventListener('scroll',lock);if(taOpen===ta)taOpen=null;try{main.style.overflowX=''}catch(e){}const v=ta.value.replace(/\s+$/,'');ta.remove();
   if(ed){if(v){ed.v=v;if(!ed.w)ed.w=WU;commit();redraw(pg);selectObj(pg,ed)}else{ann[pg.i-1]=list(pg.i-1).filter(z=>z!==ed);clearSel();commit()}}
   else if(v){const o={t:'text',c:color,x,y,fs,lh:1.25,w:WU,v};list(pg.i-1).push(o);commit();redraw(pg);selectObj(pg,o)}};
  ta.onblur=fin;
@@ -502,7 +502,7 @@ $('#readpg').onclick=()=>{if(!pdf){toast('افتح ملف الأول');return}re
 const dock=$('#dock');let refitT=null;
 let lastW=0;
 function setDrawer(open){dock.classList.toggle('open',open);$('#body').classList.toggle('dopen',open);$('#drawerBtn').classList.toggle('on',open)}
-try{new ResizeObserver(()=>{clearTimeout(refitT);refitT=setTimeout(async()=>{const w=W_.clientWidth;if(!pdf||!pages.length||!w||Math.abs(w-lastW)<20)return;lastW=w;const cp=curPage();await build(true);if(focusI){showFocus(focusI);return}const p=pages[cp-1];if(p)W_.scrollTop=p.div.offsetTop-10},250)}).observe(W_)}catch(e){}
+try{new ResizeObserver(()=>{clearTimeout(refitT);refitT=setTimeout(async()=>{if(taOpen||document.querySelector('textarea.tx'))return;const w=W_.clientWidth;if(!pdf||!pages.length||!w||Math.abs(w-lastW)<20)return;lastW=w;const cp=curPage();await build(true);if(focusI){showFocus(focusI);return}const p=pages[cp-1];if(p)W_.scrollTop=p.div.offsetTop-10},250)}).observe(W_)}catch(e){}
 $('#drawerBtn').onclick=()=>setDrawer(!dock.classList.contains('open'));
 (()=>{const h=$('#handle');let x0=null,moved=false,id=null;
  h.addEventListener('pointerdown',e=>{x0=e.clientX;moved=false;id=e.pointerId;try{h.setPointerCapture(e.pointerId)}catch(x){}});
@@ -931,4 +931,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
-}
+ }
