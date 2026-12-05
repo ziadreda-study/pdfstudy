@@ -577,6 +577,15 @@ $('#blankpg').onclick=()=>insertBlank();
 const delx=document.createElement('button');delx.id='delx';delx.type='button';delx.textContent='✕';delx.title='امسح الصفحة اللي ضفتها';
 delx.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation()});
 delx.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();delPage()});
+let delAsk=0;
+const delc=document.createElement('span');delc.id='delc';delc.style.display='none';
+const dcY=document.createElement('button'),dcN=document.createElement('button');
+dcY.type='button';dcY.textContent='✓';dcY.title='امسح الصفحة';dcY.className='dcy';
+dcN.type='button';dcN.textContent='✕';dcN.title='إلغاء';dcN.className='dcn';
+[dcY,dcN].forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation()})});
+dcY.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const p=delAsk;delAsk=0;if(p)doDelPage(p);updDelX()});
+dcN.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();delAsk=0;updDelX()});
+delc.appendChild(dcY);delc.appendChild(dcN);
 function visPage(){
  if(focusI)return focusI||1;
  if(!pages.length)return 1;
@@ -586,9 +595,18 @@ function visPage(){
  return best;
 }
 function updDelX(){
- if(!pdf||!pages.length){delx.style.display='none';return}
- const p=visPage();if(!added.has(p)){delx.style.display='none';return}
- const pg=pages[p-1];if(!pg){delx.style.display='none';return}
+ if(!pdf||!pages.length){delx.style.display='none';delc.style.display='none';delAsk=0;return}
+ const p=visPage();
+ if(!added.has(p)){delx.style.display='none';delc.style.display='none';delAsk=0;return}
+ const pg=pages[p-1];if(!pg){delx.style.display='none';delc.style.display='none';return}
+ if(delAsk&&delAsk!==p)delAsk=0;
+ if(delAsk===p){
+  if(delc.parentElement!==pg.div)pg.div.appendChild(delc);
+  delx.style.display='none';delc.style.display='flex';
+  delc.dataset.pg=p;
+  return
+ }
+ delc.style.display='none';
  if(delx.parentElement!==pg.div)pg.div.appendChild(delx);
  delx.dataset.pg=p;
  delx.style.display='flex';
@@ -629,13 +647,7 @@ function delPage(){
  const p=+(delx.dataset.pg||0)||visPage();
  if(!added.has(p)){toast('الصفحات اللي انت ضفتها بس هي اللي بتتشال');return}
  if(pdf.numPages<=1){toast('مينفعش تمسح آخر صفحة في الملف');return}
- const on=((ann[p-1]||[]).length+(notes[p-1]||[]).length)>0;
- if(!on){doDelPage(p);return}
- sheet((s,mk)=>{
-  const h=document.createElement('h3');h.textContent='امسح صفحة '+p+'؟';s.appendChild(h);
-  const d=document.createElement('div');d.style.cssText='font-size:15px;line-height:1.8';d.textContent='عليها كتابة أو نوتة، وهتتمسح معاها. الملف هيرجع '+pdf.numPages+' → '+(pdf.numPages-1)+' صفحة.';s.appendChild(d);
-  mk('امسح صفحة '+p,'',()=>{s.style.display='none';doDelPage(p)});
- });
+ delAsk=p;updDelX();
 }
 async function doDelPage(p){
  toast('بمسح صفحة '+p+'...');
@@ -907,4 +919,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
-  }
+ }
