@@ -529,7 +529,6 @@ Object.assign(FR,{"جرب بمحرك تاني (OpenRouter)": "Essayer un autre m
 Object.assign(ES,{"جرب بمحرك تاني (OpenRouter)": "Probar otro motor (OpenRouter)"});
 Object.assign(DE,{"جرب بمحرك تاني (OpenRouter)": "Andere Engine testen (OpenRouter)"});
 Object.assign(IT,{"جرب بمحرك تاني (OpenRouter)": "Prova un altro motore (OpenRouter)"});
-})();
 Object.assign(EN,{
 '📘 مذاكرتك':'📘 Your Study',
 'المظهر':'Theme',
@@ -770,3 +769,4 @@ Object.assign(IT,{
 'بمسح صفحة ':'Elimino la pagina ',
 'مفيش حاجة اتحددت':'Niente selezionato'
 });
+})();
