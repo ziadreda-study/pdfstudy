@@ -553,6 +553,36 @@ async function openTrans(pre,auto){if(!pdf){toast('افتح ملف الأول');
   const hint=document.createElement('div');hint.style.cssText='font-size:12px;color:var(--mute);line-height:1.6';hint.textContent='لو محدّدتش جزء من النص، الزرارين بيترجموا النص كله.';s.appendChild(hint);
   s.appendChild(out);})}
 $('#trans').onclick=()=>openTrans(null,false);
+$('#blankpg').onclick=()=>insertBlank();
+async function insertBlank(){
+ if(!pdf){toast('افتح ملف الأول');return}
+ if(virtual||!pdfBytes){toast('إضافة صفحة بيضة متاحة للـPDF بس');return}
+ const p=curPage();
+ toast('بضيف صفحة بيضة بعد صفحة '+p+'...');
+ try{
+  const doc=await PDFLib.PDFDocument.load(pdfBytes,{ignoreEncryption:true});
+  const src=doc.getPages();
+  const ref=src[Math.min(p-1,src.length-1)];
+  const sz=ref.getSize();
+  doc.insertPage(p,[sz.width,sz.height]);
+  const out=await doc.save();
+  const shift=o=>{const n={};Object.keys(o||{}).forEach(k=>{const i=+k;if(!isNaN(i))n[i>=p?i+1:i]=o[k]});return n};
+  ann=shift(ann);notes=shift(notes);
+  const nb=new Set();bms.forEach(n=>nb.add(n>p?n+1:n));bms=nb;
+  Object.keys(cards||{}).forEach(id=>{const c=cards[id];if(c&&c.pg>p)c.pg++});
+  try{persist()}catch(e){};try{savNotes()}catch(e){};try{if(typeof savCards=='function')savCards()}catch(e){}
+  pdfBytes=new Uint8Array(out);
+  pdf=await pdfjsLib.getDocument({data:new Uint8Array(out),isEvalSupported:false}).promise;
+  textCache={};
+  await build(true);
+  $('#pt').textContent='/'+pdf.numPages;$('#pn').max=pdf.numPages;$('#pn').value=p;
+  $('#info').textContent=fileName+' · '+pdf.numPages+' صفحة';
+  hist=[JSON.stringify(ann)];hpos=0;
+  if(focusI){try{await showFocus(p)}catch(e){}}else{const pg=pages[p-1];if(pg)W_.scrollTo({top:pg.div.offsetTop-10,behavior:'auto'})}
+  toast('✅ صفحة بيضة اتضافت بعد صفحة '+p+' — الملف بقى '+pdf.numPages+' صفحة');
+ }catch(e){st('مش قادر أضيف الصفحة: '+(e&&e.message||e),true);toast('مش قادر أضيف الصفحة')}
+}
+
 // ===== v7: install app button (desktop + Android) =====
 let bip=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e});
