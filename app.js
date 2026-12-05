@@ -58,6 +58,7 @@ async function loadBytes(buf){
 }
 async function loadVirtual(pgs){if(!pgs.length){toast('مفيش محتوى في الملف');return}virtual=true;pdfBytes=null;pdf={numPages:pgs.length,getPage:async i=>pgs[i-1]};await finishLoad(pgs.length)}
 async function finishLoad(sz){
+ try{document.body.classList.add('doc')}catch(e){}
  clearSel();key='pdfstudy:'+fileName+':'+sz;ann={};textCache={};bms=new Set();added=new Set();
  try{const s=localStorage.getItem(key);if(s)ann=JSON.parse(s)}catch(e){}
  hist=[JSON.stringify(ann)];hpos=0;notes={};try{notes=JSON.parse(localStorage.getItem(key+':notes')||'{}')}catch(e){}loadCards();focusI=0;main.classList.remove('focus');$('#xbtn').style.display='none';
@@ -906,4 +907,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
-                                                                                                                                                }
+  }
