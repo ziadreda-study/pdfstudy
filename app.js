@@ -186,10 +186,10 @@ function attach(pg){
   if(tool=='text'){
    if(sel&&sel.i==pg.i){
     const h=tHandleAt(sel.o,x,y);
-    if(h>=0){const oo=sel.o,hd=tHandles(oo)[h],bb=tBox(oo),pd=tPad();
-     const A=hd.k=='nw'?[bb[2]+pd,bb[3]+pd]:hd.k=='ne'?[bb[0]-pd,bb[3]+pd]:hd.k=='sw'?[bb[2]+pd,bb[1]-pd]:[bb[0]-pd,bb[1]-pd];
+    if(h>=0){const oo=sel.o,hd=tHandles(oo)[h],bb=tBox(oo),kk2=hd.k;
+     const aR=(kk2=='nw'||kk2=='sw'),aB=(kk2=='nw'||kk2=='ne'),ax=aR?bb[2]:bb[0],ay=aB?bb[3]:bb[1];
      o.setPointerCapture(e.pointerId);drag=true;changed=false;
-     mv={k:'resize',kind:hd.k,o:oo,fs0:tFs(oo),w0:oo.w||tWidth(oo),lh0:tLH(oo),x0:oo.x,y0:oo.y,b0:bb[3],ax:A[0],ay:A[1],right:(hd.k=='ne'||hd.k=='se'),bottom:(hd.k=='sw'||hd.k=='se'),d0:Math.max(6,Math.hypot(x-A[0],y-A[1]))};
+     mv={k:'resize',kind:kk2,o:oo,fs0:tFs(oo),w0:tWidth(oo),lh0:tLH(oo),x0:oo.x,y0:oo.y,px:x,py:y,ax,ay,aR,aB,d0:Math.max(6,Math.hypot(x-ax,y-ay))};
      return}
    }
    const hit=tAt(pg,x,y);
@@ -211,12 +211,12 @@ function attach(pg){
   if(!drag)return;e.preventDefault();if(ptrs.size>1||pinching){cancelAll();return}const [x,y]=pos(e);
   if(mv){const oo=mv.o;
    if(mv.k=='resize'){if(!oo.w)oo.w=mv.w0;const kd=mv.kind,MW=pg.vp.width;
-    if(kd=='e'){oo.w=Math.max(40,Math.min(MW-oo.x-2,mv.w0+(x-mv.x0)))}
-    else if(kd=='w'){const right=mv.x0+mv.w0;let nw=Math.max(40,mv.w0-(x-mv.x0));nw=Math.min(nw,right-2);oo.x=Math.max(2,right-nw);oo.w=nw}
-    else if(kd=='s'){oo.lh=Math.max(.9,Math.min(4,mv.lh0+((y-mv.b0)/Math.max(8,tFs(oo)*tLines(oo).length))))}
+    if(kd=='e'){oo.w=Math.max(40,Math.min(MW-oo.x-2,mv.w0+(x-mv.px)))}
+    else if(kd=='w'){const right=mv.x0+mv.w0;let nw=Math.max(40,mv.w0-(x-mv.px));nw=Math.min(nw,right-2);oo.x=Math.max(2,right-nw);oo.w=nw}
+    else if(kd=='s'){const nl=Math.max(1,tLines(oo).length);oo.lh=Math.max(.9,Math.min(4,mv.lh0+((y-mv.py)/Math.max(8,tFs(oo)*nl))))}
     else{const d=Math.hypot(x-mv.ax,y-mv.ay),f=Math.max(.12,Math.min(14,d/mv.d0));
      oo.fs=Math.max(6,Math.min(200,mv.fs0*f));oo.w=Math.max(40,mv.w0*f);
-     const w=tWidth(oo),h=tHeight(oo);oo.x=mv.right?mv.ax-w:mv.ax;oo.y=mv.bottom?mv.ay-h:mv.ay;
+     const w=tWidth(oo),h=tHeight(oo);oo.x=mv.aR?mv.ax-w:mv.ax;oo.y=mv.aB?mv.ay-h:mv.ay;
      if(oo.x+oo.w>MW-2)oo.w=Math.max(40,MW-2-oo.x)}}
    else{const W=pg.vp.width,H=pg.vp.height,w=tWidth(oo),h=tHeight(oo);
     oo.x=Math.max(-w+12,Math.min(W-12,mv.x0+(x-mv.px)));oo.y=Math.max(-h+12,Math.min(H-12,mv.y0+(y-mv.py)))}
