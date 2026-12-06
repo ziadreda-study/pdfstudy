@@ -831,4 +831,8 @@ PATS.push(
 [/^📖 شرح - صفحة (\d+)$/,(m,l)=>AUD[l][1]+m[1]],
 [/^مش قادر أضيف الصفحة: (.+)$/s,(m,l)=>AUD[l][2]+m[1]],
 [/^مش قادر أمسح الصفحة: (.+)$/s,(m,l)=>AUD[l][3]+m[1]]);
+PATS.push([/^🔁 (.+)$/,(m,l,t)=>'🔁 '+t(m[1])]);
+PATS.unshift(
+[/^فشلت الترجمة: ([\s\S]+?)\. الخدمة المجانية[\s\S]*$/,(m,l)=>({en:'Translation failed: '+m[1]+'. The free service may be down or there is no internet. Try again or send the text to the assistant.',fr:'La traduction a échoué : '+m[1]+'. Le service gratuit est peut-être en panne ou hors ligne. Réessayez ou envoyez le texte à l\'assistant.',es:'La traducción falló: '+m[1]+'. El servicio gratuito puede estar caído o sin internet. Inténtalo de nuevo o envía el texto al asistente.',de:'Übersetzung fehlgeschlagen: '+m[1]+'. Der kostenlose Dienst ist vielleicht ausgefallen oder offline. Versuche es erneut oder schicke den Text an den Assistenten.',it:'Traduzione non riuscita: '+m[1]+'. Il servizio gratuito potrebbe essere offline. Riprova o invia il testo all\'assistente.'}[l])],
+[/^بمسح صفحة (\d+)\.\.\.$/,(m,l)=>({en:'Deleting page ',fr:'Suppression de la page ',es:'Borrando página ',de:'Lösche Seite ',it:'Elimino la pagina '}[l])+m[1]+'...']);
 })();
