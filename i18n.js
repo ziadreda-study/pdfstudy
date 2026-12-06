@@ -794,4 +794,41 @@ Object.assign(IT,{
 'تحكم عمودي':'Posizione verticale',
 'تباعد السطور':'Interlinea'
 });
+/* language audit: remaining labels */
+Object.assign(EN,{
+"امسح الصفحة اللي ضفتها":"Delete the page you added",
+"🌐 ترجمة عادية (Google)":"🌐 Plain translation (Google)",
+"🔬 ترجمة علمية (ذكاء اصطناعي)":"🔬 Scientific translation (AI)",
+"🔬 ترجمة علمية (Google + قاموس طبي - الذكاء الاصطناعي مش متاح دلوقتي)":"🔬 Scientific translation (Google + medical dictionary - AI is not available right now)"
+});
+Object.assign(FR,{
+"امسح الصفحة اللي ضفتها":"Supprimer la page que vous avez ajoutée",
+"🌐 ترجمة عادية (Google)":"🌐 Traduction simple (Google)",
+"🔬 ترجمة علمية (ذكاء اصطناعي)":"🔬 Traduction scientifique (IA)",
+"🔬 ترجمة علمية (Google + قاموس طبي - الذكاء الاصطناعي مش متاح دلوقتي)":"🔬 Traduction scientifique (Google + dictionnaire médical - l'IA n'est pas disponible pour le moment)"
+});
+Object.assign(ES,{
+"امسح الصفحة اللي ضفتها":"Borrar la página que añadiste",
+"🌐 ترجمة عادية (Google)":"🌐 Traducción normal (Google)",
+"🔬 ترجمة علمية (ذكاء اصطناعي)":"🔬 Traducción científica (IA)",
+"🔬 ترجمة علمية (Google + قاموس طبي - الذكاء الاصطناعي مش متاح دلوقتي)":"🔬 Traducción científica (Google + diccionario médico - la IA no está disponible ahora)"
+});
+Object.assign(DE,{
+"امسح الصفحة اللي ضفتها":"Die hinzugefügte Seite löschen",
+"🌐 ترجمة عادية (Google)":"🌐 Normale Übersetzung (Google)",
+"🔬 ترجمة علمية (ذكاء اصطناعي)":"🔬 Wissenschaftliche Übersetzung (KI)",
+"🔬 ترجمة علمية (Google + قاموس طبي - الذكاء الاصطناعي مش متاح دلوقتي)":"🔬 Wissenschaftliche Übersetzung (Google + medizinisches Wörterbuch - KI ist gerade nicht verfügbar)"
+});
+Object.assign(IT,{
+"امسح الصفحة اللي ضفتها":"Elimina la pagina che hai aggiunto",
+"🌐 ترجمة عادية (Google)":"🌐 Traduzione normale (Google)",
+"🔬 ترجمة علمية (ذكاء اصطناعي)":"🔬 Traduzione scientifica (IA)",
+"🔬 ترجمة علمية (Google + قاموس طبي - الذكاء الاصطناعي مش متاح دلوقتي)":"🔬 Traduzione scientifica (Google + dizionario medico - l'IA non è disponibile ora)"
+});
+const AUD={"en": ["🔬 Terms in the text: ", "📖 Explain - page ", "Cannot add the page: ", "Cannot delete the page: "], "fr": ["🔬 Termes du texte : ", "📖 Explication - page ", "Impossible d'ajouter la page : ", "Impossible de supprimer la page : "], "es": ["🔬 Términos del texto: ", "📖 Explicación - página ", "No se puede añadir la página: ", "No se puede borrar la página: "], "de": ["🔬 Begriffe im Text: ", "📖 Erklärung - Seite ", "Seite kann nicht hinzugefügt werden: ", "Seite kann nicht gelöscht werden: "], "it": ["🔬 Termini del testo: ", "📖 Spiegazione - pagina ", "Impossibile aggiungere la pagina: ", "Impossibile eliminare la pagina: "]};
+PATS.push(
+[/^🔬 مصطلحات النص: (.*)$/s,(m,l)=>AUD[l][0]+m[1]],
+[/^📖 شرح - صفحة (\d+)$/,(m,l)=>AUD[l][1]+m[1]],
+[/^مش قادر أضيف الصفحة: (.+)$/s,(m,l)=>AUD[l][2]+m[1]],
+[/^مش قادر أمسح الصفحة: (.+)$/s,(m,l)=>AUD[l][3]+m[1]]);
 })();
