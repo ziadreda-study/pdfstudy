@@ -190,4 +190,4 @@ html[data-theme] .note .nh button{color:#1b1b1b!important;background:#fff!import
 .grid.one{grid-template-columns:minmax(0,1fr)}
 .tb{min-width:0;overflow:hidden}
 .tb b{max-width:100%;overflow-wrap:anywhere;hyphens:auto;line-height:1.15}
-:lang(de) .tb b,:lang(es) .tb b,:lang(fr) .tb b,:lang(it) .tb b{font-size:10px}
+:lang(de) .tb b,:lang(es) .tb b,:lang(fr) .tb b,:lang(it) .tb b{font-size:9.3px;letter-spacing:-.15px}
