@@ -184,3 +184,10 @@ html[data-theme] .note textarea.nt{color:#1b1b1b!important;caret-color:#1c3d99!i
 html[data-theme] .note .nh{color:#3a362a!important}
 html[data-theme] .note .nh button{color:#1b1b1b!important;background:#fff!important}
 .txbar .tsl{width:70px;height:20px;margin:0 2px;accent-color:#7d8bff;cursor:pointer}
+
+/* language audit: long labels (de/es/fr/it) must wrap inside the drawer buttons */
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.one{grid-template-columns:minmax(0,1fr)}
+.tb{min-width:0;overflow:hidden}
+.tb b{max-width:100%;overflow-wrap:anywhere;hyphens:auto;line-height:1.15}
+:lang(de) .tb b,:lang(es) .tb b,:lang(fr) .tb b,:lang(it) .tb b{font-size:10px}
