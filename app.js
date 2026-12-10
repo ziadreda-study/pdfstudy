@@ -377,24 +377,69 @@ function loadPptLegacy(){if(window.PptLegacy)return Promise.resolve(window.PptLe
   s.onload=()=>window.PptLegacy?res(window.PptLegacy):rej(Error('ppt-legacy'));s.onerror=()=>rej(Error('ppt-legacy load'));document.head.appendChild(s)});return __pptLegacyP}
 /* Old binary .ppt: rendered page by page as pictures by a TypeScript PowerPoint 97-2003 reader.
    The pages come out exactly as they were drawn, so they are handed over as image pages. */
-/* The deck asks for Century Schoolbook, which no phone or desktop has. Register the same open
-   stand-in the new-format path uses under that name, so the pages come out in the original face
-   instead of a fallback. */
-async function aliasLegacyFonts(){try{
- const css=await fetch('https://fonts.googleapis.com/css2?family=Gelasio:wght@400;700&display=swap').then(r=>r.text());
- if(!/Gelasio/.test(css))return;
- const st=document.createElement('style');
- st.textContent=css.replace(/'Gelasio'/g,"'Century Schoolbook'").replace(/Gelasio/g,'Century Schoolbook');
- document.head.appendChild(st);
- await document.fonts.load('18px "Century Schoolbook"');
- await document.fonts.load('bold 18px "Century Schoolbook"');
+/* Three things the reader gets wrong on real decks, repaired on the parsed model before drawing:
+   1. it lays a paragraph out by the file's right-to-left flag, so Latin text inside a deck written
+      in an Arabic PowerPoint comes out with its words in reverse. Direction is decided per
+      paragraph from its own letters instead: Latin reads left to right, Arabic stays right to left.
+   2. a numbered prefix ("1- ") belongs at the end of the line in a right-to-left paragraph, which
+      is where PowerPoint puts it.
+   3. a Wingdings bullet is a private-use code point the browser cannot draw and lands as an empty
+      box; map it to the glyph PowerPoint shows. An empty paragraph keeps its line, not a bullet. */
+const LEGACY_BULLETS={'\uF0A1':'\u25CB','\uF0A2':'\u25CB','\uF0A9':'\u25CB','\uF06D':'\u25CB',
+ '\uF0A7':'\u25AA','\uF0AA':'\u25A0','\uF06E':'\u25A0','\uF0A8':'\u25CF','\uF06C':'\u25CF',
+ '\uF0A4':'\u25C6','\uF0B7':'\u2022','\uF0D8':'\u27A2','\uF0FC':'\u2713'};
+function legacyTail(t){const m=t.match(/^\s*(\d+)\s*([-\u2013\u2014.:])\s+/);return m?t.slice(m[0].length)+' '+m[2]+m[1]:t}
+function fixLegacyModel(model){try{
+ const walk=tf=>{if(!tf||!tf.paragraphs)return;tf.paragraphs.forEach(p=>{
+  const t=(p.runs||[]).map(r=>r.text||'').join('');
+  const ar=(t.match(/[\u0600-\u06FF]/g)||[]).length,la=(t.match(/[A-Za-z]/g)||[]).length;
+  if(p.style&&p.style.direction==='rtl'&&la>ar){p.style.direction='ltr';(p.runs||[]).forEach(r=>{r.text=legacyTail(r.text||'')})}
+  const b=p.style&&p.style.bullet;
+  if(b&&b.text&&LEGACY_BULLETS[b.text]){b.text=LEGACY_BULLETS[b.text];b.fontFamily='Century Schoolbook';b.useFont=false}
+  if(p.style&&p.style.bulletEnabled&&!t.trim())p.style.bulletEnabled=false})};
+ const each=(o,fn)=>{if(!o||typeof o!=='object')return;if(Array.isArray(o))return o.forEach(x=>each(x,fn));fn(o);for(const k in o)if(k!=='style')each(o[k],fn)};
+ each(model.slides,sh=>{if(sh&&(sh.textFrame||sh.text))walk(sh.textFrame||sh.text)});
+ each(model.masters,sh=>{if(sh&&(sh.textFrame||sh.text))walk(sh.textFrame||sh.text)});
 }catch(e){}}
-async function pptPages(buf){try{st('بجهز الشرايح بشكلها الأصلي...');await aliasLegacyFonts();const L=await loadPptLegacy();
+/* The reader draws each slide into an SVG and rasterizes it through an <img>, and an SVG loaded
+   that way cannot reach the page's fonts, so a deck asking for Century Schoolbook came out in the
+   browser's sans fallback. The same open stand-in the new-format path uses (Gelasio) is embedded
+   in that SVG as a data URL, and registered on the page too so the measuring pass and the drawing
+   pass agree on the metrics. */
+let __legacyFontP=null,__legacyFontOn=false,__legacyCss='';
+function legacyFontCss(){if(__legacyFontP)return __legacyFontP;__legacyFontP=(async()=>{try{
+ const css=await fetch('https://fonts.googleapis.com/css2?family=Gelasio:wght@400;700&display=swap').then(r=>r.text());
+ const blocks=(css.match(/@font-face\s*\{[^}]*\}/g)||[]).filter(b=>/U\+0000-00FF/.test(b));
+ let out='';
+ for(const b of blocks){
+  const w=(b.match(/font-weight:\s*(\d+)/)||[])[1]||'400';
+  const u=(b.match(/url\((https:[^)]+)\)/)||[])[1];if(!u)continue;
+  const bytes=new Uint8Array(await fetch(u).then(r=>r.arrayBuffer()));
+  let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  out+="@font-face{font-family:'Century Schoolbook';font-style:normal;font-weight:"+w+";src:url(data:font/woff2;base64,"+btoa(bin)+") format('woff2');}"}
+ if(out&&!document.getElementById('legacy-font-alias')){
+  const el=document.createElement('style');el.id='legacy-font-alias';el.textContent=out;document.head.appendChild(el);
+  try{await document.fonts.load('18px "Century Schoolbook"');await document.fonts.load('bold 18px "Century Schoolbook"');await document.fonts.ready}catch(_){}}
+ return out}catch(e){return ''}})();return __legacyFontP}
+function legacyFontPatch(css){
+ __legacyCss=css||'';
+ if(window.__legacyBlob)return;
+ window.__legacyBlob=window.Blob;window.__legacyObjUrl=URL.createObjectURL;
+ window.Blob=function(parts,opts){const b=new window.__legacyBlob(parts,opts);try{if(opts&&opts.type==='image/svg+xml')b.__svg=(parts||[]).join('')}catch(_){}return b};
+ window.Blob.prototype=window.__legacyBlob.prototype;
+ URL.createObjectURL=function(b){try{
+  if(__legacyFontOn&&b&&b.__svg&&__legacyCss){const i=b.__svg.indexOf('>');
+   if(i>0)return window.__legacyObjUrl(new window.__legacyBlob([b.__svg.slice(0,i+1)+'<style>'+__legacyCss+'</style>'+b.__svg.slice(i+1)],{type:'image/svg+xml'}))}}catch(_){}
+  return window.__legacyObjUrl(b)}}
+async function pptPages(buf){try{st('بجهز الشرايح بشكلها الأصلي...');const L=await loadPptLegacy();
  const rt=await L.loadPptViewer({worker:false});const doc=await rt.open(buf);const out=[];
- for(let i=0;i<doc.slideCount;i++){const c=document.createElement('canvas');
+ fixLegacyModel(doc.model);
+ legacyFontPatch(await legacyFontCss());
+ __legacyFontOn=true;
+ try{for(let i=0;i<doc.slideCount;i++){const c=document.createElement('canvas');
   await doc.renderSlide(i,c,{scale:1,pixelRatio:2});
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));
-  if(blob)out.push(await imagePage(blob))}
+  if(blob)out.push(await imagePage(blob))}}finally{__legacyFontOn=false}
  try{await doc.close();await rt.close()}catch(_){}
  if(out.length)return out}catch(e){try{console.warn('legacy ppt render failed',e)}catch(_){}}
  return null}
