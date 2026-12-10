@@ -25,12 +25,38 @@
       document.head.appendChild(s);
     });
   }
+  /* The preview library maps a bullet character to a glyph through a small hard-coded table and
+     falls back to a filled square for anything it does not know, which is most real decks
+     (Wingdings bullets, 'o' in a symbol font, and so on). Widen the table so the character stored
+     in the file is the character drawn. */
+  function patchPptxLib(src) {
+    var re = /\{n:"\\u25A0",l:"\\u25CF",u:"\\u25C6",p:"\\u25A1",/;
+    if (!re.test(src)) return src;
+    var extra = '"\\u25CB":"\\u25CB","o":"\\u25CB","O":"\\u25CB","\\uF0A2":"\\u25CB","\\uF0A9":"\\u25CB","\\uF06D":"\\u25CB","\\uF0A1":"\\u25CB",' +
+      '"\\uF0A7":"\\u25AA","\\uF0AA":"\\u25A0","\\uF06E":"\\u25A0","\\uF0A8":"\\u25CF","\\uF06C":"\\u25CF",' +
+      '"\\uF0A4":"\\u25C6","\\uF0B7":"\\u2022","\\uF0D8":"\\u27A2","\\uF0FC":"\\u2713",';
+    return src.replace(re, function (m) { return m + extra; });
+  }
+  function loadScriptPatched(src, patch) {
+    return fetch(src, { mode: 'same-origin' })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (t) {
+        if (!t) return loadScript(src);
+        var patched = t;
+        try { patched = patch(t); } catch (e) { patched = t; }
+        try { window.__pptxPatch = (patched === t) ? 'notmatched' : 'applied'; } catch (e) {}
+        if (patched === t) return loadScript(src);
+        var url = URL.createObjectURL(new Blob([patched], { type: 'text/javascript' }));
+        return loadScript(url).catch(function () { return loadScript(src); });
+      })
+      .catch(function () { return loadScript(src); });
+  }
   function loadLib(need) {
     ensureCss();
     if (!libPromise) libPromise = loadScript('office-lib.js');
     var p = libPromise;
     if (need === 'pptx') {
-      if (!pptxPromise) pptxPromise = loadScript('office-pptx.js');
+      if (!pptxPromise) pptxPromise = loadScriptPatched('office-pptx.js', patchPptxLib);
       p = Promise.all([p, pptxPromise]);
     }
     return p.then(function () {
@@ -48,12 +74,14 @@
     ['Caladea', 'Cambria'],
     ['Arimo', 'Arial'],
     ['Tinos', 'Times New Roman'],
-    ['Cousine', 'Courier New']
+    ['Cousine', 'Courier New'],
+    ['Gelasio', 'Century Schoolbook'],
+    ['Gelasio', 'Georgia']
   ];
   function loadOfficeFonts() {
     if (fontsPromise) return fontsPromise;
     var q = FONTS.map(function (f) { return 'family=' + encodeURIComponent(f[0]) + ':wght@400;700'; }).join('&');
-    var url = 'https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Caladea:wght@400;700&family=Arimo:wght@400;700&family=Tinos:wght@400;700&family=Cousine:wght@400;700&display=swap';
+    var url = 'https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Caladea:wght@400;700&family=Arimo:wght@400;700&family=Tinos:wght@400;700&family=Cousine:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Gelasio:wght@400;700&display=swap';
     fontsPromise = fetch(url, { mode: 'cors' })
       .then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (css) {
@@ -248,14 +276,15 @@
      Symbol-font bullets (Wingdings) use private-use code points the browser cannot draw.
      All of these are general, not per-file. */
   var FONT_STACKS = {
-    "century schoolbook": "'Century Schoolbook','Century Schoolbook L','New Century Schoolbook',Georgia,serif",
+    "century schoolbook": "'Gelasio','Century Schoolbook','Century Schoolbook L',Georgia,serif",
+    "bookman old style": "'Gelasio',Bookman,Georgia,serif",
     "calibri": "Carlito,Calibri,'Segoe UI',sans-serif",
     "cambria": "Caladea,Cambria,Georgia,serif",
     "arial": "Arimo,Arial,Helvetica,sans-serif",
     "helvetica": "Arimo,Arial,Helvetica,sans-serif",
     "times new roman": "Tinos,'Times New Roman',Times,serif",
     "courier new": "Cousine,'Courier New',monospace",
-    "georgia": "Georgia,serif",
+    "georgia": "'Gelasio',Georgia,serif",
     "verdana": "Verdana,Geneva,sans-serif",
     "tahoma": "Tahoma,Verdana,sans-serif",
     "trebuchet ms": "'Trebuchet MS',Tahoma,sans-serif",
@@ -294,12 +323,68 @@
   }
   /* PowerPoint's default paragraph alignment is left. The preview library falls back to centre
      when a paragraph has no algn, and treats justified text as centre too; make both explicit. */
+  /* The preview library orders runs left to right inside an RTL paragraph, so a Latin line in a
+     paragraph marked rtl (very common in Arabic decks) comes out with its segments reversed.
+     PowerPoint keeps pure-Latin text in reading order, so drop rtl where the text has no
+     right-to-left characters. */
+  function fixBidiXml(x) {
+    return x.replace(/<a:p>([\s\S]*?)<\/a:p>/g, function (m, body) {
+      if (!/rtl="1"/.test(body)) return m;
+      var text = (body.match(/<a:t>[\s\S]*?<\/a:t>/g) || []).join('');
+      if (/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(text)) return m;
+      var runs = body.match(/<a:r>[\s\S]*?<\/a:r>/g) || [];
+      if (runs.length < 2) return m;
+      /* In a right-to-left paragraph PowerPoint keeps the Latin text in reading order but moves a
+         leading run of digits and punctuation to the other end ("1- BROTH ..." -> "BROTH ... -1").
+         The library simply concatenates the runs, so do that move here. */
+      var weak = /^[\s\d\u0660-\u0669\-–—.,:;()\[\]\/+%]*$/;
+      var textOf = function (r) { return (r.match(/<a:t>([\s\S]*?)<\/a:t>/) || [])[1] || ''; };
+      var k = 0;
+      while (k < runs.length && weak.test(textOf(runs[k])) && textOf(runs[k]) !== '') k++;
+      if (k === 0 || k === runs.length) return m;
+      var moved = runs.slice(0, k).map(function (r) {
+        var t = textOf(r), fixed = t;
+        if (/^\s/.test(t)) fixed = t.replace(/^\s/, '') + ' ';
+        else if (/\s$/.test(t)) fixed = ' ' + t.replace(/\s$/, '');
+        return r.replace(/<a:t>[\s\S]*?<\/a:t>/, '<a:t>' + fixed + '</a:t>');
+      }).reverse();
+      var rest = runs.slice(k);
+      var head = body.slice(0, body.indexOf('<a:r>'));
+      var tail = body.slice(body.lastIndexOf('</a:r>') + '</a:r>'.length);
+      return '<a:p>' + head + rest.join('') + moved.join('') + tail + '</a:p>';
+    });
+  }
   function fixAlignXml(x) {
+    x = fixBidiXml(x);
     var out = x.replace(/<a:pPr([^>]*)>/g, function (m, attrs) {
       if (!/\balgn=/.test(attrs)) return '<a:pPr algn="l"' + attrs + '>';
       return m.replace(/algn="(just|justLow|dist|thaiDist)"/, 'algn="l"');
     });
     return out.replace(/<a:p>(?!<a:pPr)/g, '<a:p><a:pPr algn="l"/>');
+  }
+  /* The preview library ignores a text frame's internal margins (lIns/rIns), so every paragraph
+     wraps in a box wider than PowerPoint's and lines break later than they do in the file. For
+     text boxes with no fill (where shrinking the frame is invisible), turn those margins into
+     geometry so the wrap width matches. */
+  function fixInsetsXml(x) {
+    return x.replace(/<p:sp>[\s\S]*?<\/p:sp>/g, function (sp) {
+      var bp = sp.match(/<a:bodyPr([^>]*)>/);
+      if (!bp) return sp;
+      var li = /lIns="(\d+)"/.exec(bp[1]), ri = /rIns="(\d+)"/.exec(bp[1]);
+      if (!li || !ri) return sp;
+      var l = +li[1], r = +ri[1];
+      if (!l && !r) return sp;
+      var spPr = sp.match(/<p:spPr>[\s\S]*?<\/p:spPr>/);
+      if (!spPr) return sp;
+      if (/<a:solidFill|<a:gradFill|<a:pattFill/.test(spPr[0])) return sp;
+      var xf = /<a:off x="(-?\d+)" y="(-?\d+)"\s*\/><a:ext cx="(\d+)" cy="(\d+)"\s*\/>/;
+      var m = xf.exec(spPr[0]);
+      if (!m) return sp;
+      var nx = (+m[1]) + l, ncx = (+m[3]) - l - r;
+      if (ncx <= 0) return sp;
+      var newXf = '<a:off x="' + nx + '" y="' + m[2] + '"/><a:ext cx="' + ncx + '" cy="' + m[4] + '"/>';
+      return sp.replace(xf, newXf);
+    });
   }
   function spTreeInner(x) {
     var m = x.match(/<p:spTree>([\s\S]*)<\/p:spTree>/);
@@ -355,7 +440,7 @@
           var sx = r[0], srels = r[1];
           if (!sx) return;
           var layT = relTarget(srels, /Target="([^"]*slideLayout\d+\.xml)"/);
-          if (!layT) { z.file(sp, fixAlignXml(fixBullets(fixFonts(sx, '', '')))); return; }
+          if (!layT) { z.file(sp, fixInsetsXml(fixAlignXml(fixBullets(fixFonts(sx, '', ''))))); return; }
           var lp = 'ppt/' + layT.replace('../', '');
           return Promise.all([txt(lp), relsFor(lp)]).then(function (r2) {
             var lx = r2[0], lrels = r2[1];
@@ -375,7 +460,7 @@
                 var extra = [];
                 if (mx) { var mi = spTreeInner(mx); if (mi) extra = extra.concat(topShapes(mi)); }
                 if (lx) { var li = spTreeInner(lx); if (li) extra = extra.concat(topShapes(li)); }
-                var out = fixAlignXml(fixBullets(fixFonts(sx, major, minor)));
+                var out = fixInsetsXml(fixAlignXml(fixBullets(fixFonts(sx, major, minor))));
                 if (extra.length) out = out.replace('<p:spTree>', '<p:spTree>' + extra.join(''));
                 z.file(sp, out);
                 if (lx) z.file(lp, fixAlignXml(fixBullets(fixFonts(lx, major, minor))));
