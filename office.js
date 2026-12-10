@@ -238,10 +238,161 @@
     }).catch(function () { return buf; });
   }
 
+  /* ---------- structural pre-pass (fidelity) ----------
+     Three defects in the preview library are repaired here, on the zip, before it renders:
+     1. it reads a run's font from the East-Asian slot only (a:ea) and ignores the Latin slot
+        (a:latin), so decks that set fonts the normal way render in the browser default font;
+     2. its slide-master parser fails on some files (LibreOffice exports especially), so the
+        master's decoration shapes never draw;
+     3. it aborts on parts declared in [Content_Types].xml but absent from the zip.
+     Symbol-font bullets (Wingdings) use private-use code points the browser cannot draw.
+     All of these are general, not per-file. */
+  var FONT_STACKS = {
+    "century schoolbook": "'Century Schoolbook','Century Schoolbook L','New Century Schoolbook',Georgia,serif",
+    "calibri": "Carlito,Calibri,'Segoe UI',sans-serif",
+    "cambria": "Caladea,Cambria,Georgia,serif",
+    "arial": "Arimo,Arial,Helvetica,sans-serif",
+    "helvetica": "Arimo,Arial,Helvetica,sans-serif",
+    "times new roman": "Tinos,'Times New Roman',Times,serif",
+    "courier new": "Cousine,'Courier New',monospace",
+    "georgia": "Georgia,serif",
+    "verdana": "Verdana,Geneva,sans-serif",
+    "tahoma": "Tahoma,Verdana,sans-serif",
+    "trebuchet ms": "'Trebuchet MS',Tahoma,sans-serif",
+    "palatino linotype": "'Palatino Linotype',Palatino,Georgia,serif",
+    "book antiqua": "'Book Antiqua',Palatino,Georgia,serif",
+    "garamond": "Garamond,Georgia,serif"
+  };
+  var BULLETS = {
+    '\uF0A1': '\u25CB', '\uF0A2': '\u25CB', '\uF0A9': '\u25CB', '\uF06D': '\u25CB',
+    '\uF0A7': '\u25AA', '\uF0AA': '\u25A0', '\uF06E': '\u25A0',
+    '\uF0A8': '\u25CF', '\uF06C': '\u25CF',
+    '\uF0A4': '\u25C6', '\uF0B7': '\u2022', '\uF0D8': '\u27A2', '\uF0FC': '\u2713'
+  };
+  function fontStack(name) {
+    var k = String(name || '').replace(/^\s+|\s+$/g, '').toLowerCase();
+    return FONT_STACKS[k] || null;
+  }
+  function escAttr(v) { return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+  function fixFonts(x, major, minor) {
+    if (major) x = x.replace(/\+mj-(lt|ea|cs)/g, function () { return major; });
+    if (minor) x = x.replace(/\+mn-(lt|ea|cs)/g, function () { return minor; });
+    return x.replace(/<a:(rPr|defRPr|endParaRPr)\b[^>]*?(?:\/>|>[\s\S]*?<\/a:\1>)/g, function (block) {
+      if (/<a:ea\b/.test(block)) return block;
+      return block.replace(/<a:latin typeface="([^"]*)"\s*\/>/, function (m, tf) {
+        if (!tf || tf.charAt(0) === '+') return m;
+        return m + '<a:ea typeface="' + (fontStack(tf) || escAttr(tf)) + '"/>';
+      });
+    });
+  }
+  function fixBullets(x) {
+    x = x.replace(/<a:buChar char="([^"]*)"\s*\/>/g, function (m, c) {
+      var u = BULLETS[c];
+      return u ? '<a:buChar char="' + u + '"/>' : m;
+    });
+    return x.replace(/<a:buFont typeface="(Wingdings|Symbol|Webdings)"[^>]*\/>/g, '');
+  }
+  /* PowerPoint's default paragraph alignment is left. The preview library falls back to centre
+     when a paragraph has no algn, and treats justified text as centre too; make both explicit. */
+  function fixAlignXml(x) {
+    var out = x.replace(/<a:pPr([^>]*)>/g, function (m, attrs) {
+      if (!/\balgn=/.test(attrs)) return '<a:pPr algn="l"' + attrs + '>';
+      return m.replace(/algn="(just|justLow|dist|thaiDist)"/, 'algn="l"');
+    });
+    return out.replace(/<a:p>(?!<a:pPr)/g, '<a:p><a:pPr algn="l"/>');
+  }
+  function spTreeInner(x) {
+    var m = x.match(/<p:spTree>([\s\S]*)<\/p:spTree>/);
+    return m ? m[1] : null;
+  }
+  /* top-level shapes of a slide tree, minus placeholders (those are the slide's own content) */
+  function topShapes(inner) {
+    var out = [], re = /<p:(sp|pic|graphicFrame|cxnSp|grpSp)\b/g, m;
+    while ((m = re.exec(inner))) {
+      var tag = m[1], start = m.index, i = m.index + m[0].length, depth = 1, end = -1;
+      var closeRe = new RegExp('<(/?)p:' + tag + '\\b[^>]*?(/?)>', 'g');
+      closeRe.lastIndex = i;
+      var mm;
+      while ((mm = closeRe.exec(inner))) {
+        if (mm[1] === '/') { depth--; if (depth === 0) { end = mm.index + mm[0].length; break; } }
+        else if (mm[2] !== '/') { depth++; }
+      }
+      if (end < 0) continue;
+      var frag = inner.slice(start, end);
+      re.lastIndex = end;
+      if (/<p:ph\b/.test(frag)) continue;
+      /* shapes that reference the master's own relationships cannot move into a slide */
+      if (/r:(embed|link|id)="/.test(frag)) continue;
+      out.push(frag);
+    }
+    return out;
+  }
+  function relTarget(rels, re) {
+    if (!rels) return null;
+    var m = rels.match(re);
+    return m ? m[1] : null;
+  }
+  function preparePptx(lib, buf) {
+    return lib.JSZip.loadAsync(buf).then(function (z) {
+      var jobs = [];
+      function txt(path) { var f = z.file(path); return f ? f.async('string') : Promise.resolve(null); }
+      function relsFor(path) { return txt(path.replace(/\/([^/]+)$/, '/_rels/$1.rels')); }
+      jobs.push(txt('[Content_Types].xml').then(function (ct) {
+        if (!ct) return;
+        var out = ct.replace(/<Override\b[^>]*\/>/g, function (m) {
+          var pm = m.match(/PartName="([^"]+)"/);
+          if (!pm) return m;
+          return z.file(pm[1].replace(/^\//, '')) ? m : '';
+        });
+        if (out !== ct) z.file('[Content_Types].xml', out);
+      }));
+      var slideNames = [];
+      z.forEach(function (path, file) {
+        if (!file.dir && /^ppt\/slides\/slide\d+\.xml$/.test(path)) slideNames.push(path);
+      });
+      slideNames.forEach(function (sp) {
+        jobs.push(Promise.all([txt(sp), relsFor(sp)]).then(function (r) {
+          var sx = r[0], srels = r[1];
+          if (!sx) return;
+          var layT = relTarget(srels, /Target="([^"]*slideLayout\d+\.xml)"/);
+          if (!layT) { z.file(sp, fixAlignXml(fixBullets(fixFonts(sx, '', '')))); return; }
+          var lp = 'ppt/' + layT.replace('../', '');
+          return Promise.all([txt(lp), relsFor(lp)]).then(function (r2) {
+            var lx = r2[0], lrels = r2[1];
+            var masT = relTarget(lrels, /Target="([^"]*slideMaster\d+\.xml)"/);
+            var mp = masT ? 'ppt/' + masT.replace('../', '') : null;
+            return Promise.all([mp ? txt(mp) : null, mp ? relsFor(mp) : null]).then(function (r3) {
+              var mx = r3[0], mrels = r3[1], major = '', minor = '';
+              var themeT = relTarget(mrels, /Target="([^"]*theme\d*\.xml)"/);
+              var themeP = themeT ? 'ppt/' + themeT.replace('../', '') : null;
+              return (themeP ? txt(themeP) : Promise.resolve(null)).then(function (tx) {
+                if (tx) {
+                  var a = tx.match(/<a:majorFont><a:latin typeface="([^"]*)"/);
+                  var b = tx.match(/<a:minorFont><a:latin typeface="([^"]*)"/);
+                  if (a) major = a[1];
+                  if (b) minor = b[1];
+                }
+                var extra = [];
+                if (mx) { var mi = spTreeInner(mx); if (mi) extra = extra.concat(topShapes(mi)); }
+                if (lx) { var li = spTreeInner(lx); if (li) extra = extra.concat(topShapes(li)); }
+                var out = fixAlignXml(fixBullets(fixFonts(sx, major, minor)));
+                if (extra.length) out = out.replace('<p:spTree>', '<p:spTree>' + extra.join(''));
+                z.file(sp, out);
+                if (lx) z.file(lp, fixAlignXml(fixBullets(fixFonts(lx, major, minor))));
+                if (mx) z.file(mp, fixAlignXml(fixBullets(fixFonts(mx, major, minor))));
+              });
+            });
+          });
+        }));
+      });
+      return Promise.all(jobs).then(function () { return z.generateAsync({ type: 'arraybuffer' }); });
+    }).catch(function () { return buf; });
+  }
+
   function renderPptx(buf) {
     return loadLib('pptx').then(function (lib) {
-      return Promise.all([loadOfficeFonts(), readPptxSize(lib.JSZip, buf), fixAlign(lib, buf)]).then(function (r) {
-        return pruneContentTypes(lib, r[2]).then(function (d) { return [r[1], d]; });
+      return Promise.all([loadOfficeFonts(), readPptxSize(lib.JSZip, buf), preparePptx(lib, buf)]).then(function (r) {
+        return [r[1], r[2]];
       }).then(function (r) {
         var size = r[0], data = r[1];
         var wPt = Math.round(size.w), hPt = Math.round(size.h);
