@@ -361,7 +361,16 @@ function slidePage(paras,notes){const W=960,H=540,body=paras.slice(1),title=para
   let fs=28,ls;for(;fs>=12;fs-=2){ls=body.map(b=>wrap('• '+b,mw-10,fs+'px '+FF));if(ls.reduce((s,l)=>s+l.length,0)*fs*1.35+body.length*fs*.4<H-y-30)break}
   body.forEach((b,i)=>{y=drawLines(ctx,ls[i],55,y,fs,fs*1.35,mw-10,'#222')+fs*.4});
   return{promise:Promise.resolve()}}}}
-async function pptxPages(buf){const z=await unzip(buf);const num=n=>+(n.match(/(\d+)\.xml$/)||[0,0])[1];
+// real-layout Office rendering (office.js + office-lib.js, loaded lazily on first Office file)
+let __officeRenderP=null;
+function loadOfficeRender(){if(window.OfficeRender)return Promise.resolve(window.OfficeRender);if(__officeRenderP)return __officeRenderP;
+ __officeRenderP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='office.js?v=1';s.async=true;
+  s.onload=()=>window.OfficeRender?res(window.OfficeRender):rej(Error('office.js'));s.onerror=()=>rej(Error('office.js load'));document.head.appendChild(s)});return __officeRenderP}
+async function pptxPages(buf){try{st('بجهز الشرايح بشكلها الأصلي...');const o=await loadOfficeRender();const p=await o.pptx(buf);if(p&&p.length)return p}catch(e){try{console.warn('pptx layout render failed',e)}catch(_){}}
+ return pptxPagesFlat(buf)}
+async function docxPages(buf){try{st('بجهز الصفحات بشكلها الأصلي...');const o=await loadOfficeRender();const p=await o.docx(buf);if(p&&p.length)return p}catch(e){try{console.warn('docx layout render failed',e)}catch(_){}}
+ return docxPagesFlat(buf)}
+async function pptxPagesFlat(buf){const z=await unzip(buf);const num=n=>+(n.match(/(\d+)\.xml$/)||[0,0])[1];
  const sl=z.names.filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>num(a)-num(b));if(!sl.length)throw Error('مفيش شرايح في الملف');
  const out=[];for(const n of sl){const paras=xmlParas(await z.get(n),'a:p','a:t');const nb=await z.get('ppt/notesSlides/notesSlide'+num(n)+'.xml');
   const notes=nb?xmlParas(nb,'a:p','a:t').filter(s=>!/^\d+$/.test(s.trim())):[];out.push(slidePage(paras.length?paras:[__T('(شريحة بدون نص)')],notes))}
@@ -419,7 +428,7 @@ function docLegacyText(buf){const ole=oleRead(buf);const w=ole.get('WordDocument
  out=out.replace(/\r\n?/g,'\n').replace(/[\u0001\u0008\u0013\u0014\u0015]/g,'').replace(/\u0007/g,' ').replace(/\f/g,'\n');
  if(!out.trim())throw Error('مفيش نص في الملف');
  toast('Word قديم (doc): بيتعرض النص بس');return out}
-async function docxPages(buf){const z=await unzip(buf);const b=await z.get('word/document.xml');if(!b)throw Error('ملف docx غير سليم');return textPages(xmlParas(b,'w:p','w:t').join('\n'))}
+async function docxPagesFlat(buf){const z=await unzip(buf);const b=await z.get('word/document.xml');if(!b)throw Error('ملف docx غير سليم');return textPages(xmlParas(b,'w:p','w:t').join('\n'))}
 async function imagePage(f){const bm=await createImageBitmap(f);const s=Math.min(1,1400/Math.max(bm.width,bm.height)),W=Math.round(bm.width*s),H=Math.round(bm.height*s);
  return{text:'',getViewport:({scale})=>({width:W*scale,height:H*scale}),render({canvasContext:ctx,viewport}){REC=this.boxes=[];const kk=viewport.width/W;ctx.setTransform(kk,0,0,kk,0,0);ctx.drawImage(bm,0,0,W,H);return{promise:Promise.resolve()}}}}
 // ===== study tools =====
