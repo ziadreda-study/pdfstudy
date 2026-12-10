@@ -36,13 +36,13 @@ function openFile(f){if(!f)return;fileName=f.name;toast('بيفتح الملف..
   else if(ext=='docx')await loadVirtual(await docxPages(buf));
   else if(/^(txt|md|csv|json|log|text)$/.test(ext))await loadVirtual(textPages(new TextDecoder().decode(buf)));
   else if(f.type.startsWith('image/')||/^(png|jpe?g|webp|gif|bmp)$/.test(ext))await loadVirtual([await imagePage(f)]);
-  else if(ext=='ppt'){legacyFormat('ppt')}
+  else if(ext=='ppt'){const lp=await pptPages(buf);if(lp&&lp.length)await loadVirtual(lp);else legacyFormat('ppt')}
   else if(ext=='doc'){legacyFormat('doc')}
   else if(/^(xls|xlsx|odp|odt|rtf)$/.test(ext)){unsup(ext)}
   else{const u=new Uint8Array(buf.slice?buf.slice(0,4):buf),m=String.fromCharCode(...u);
    if(m=='%PDF')await loadBytes(buf);
    else if(m.slice(0,2)=='PK'){try{await loadVirtual(await pptxPages(buf))}catch(e1){try{await loadVirtual(await docxPages(buf))}catch(e2){unsup(ext)}}}
-   else if(u[0]==0xD0&&u[1]==0xCF){legacyFormat(/^(ppt|pps|pot)$/.test(ext)?'ppt':'doc')}
+   else if(u[0]==0xD0&&u[1]==0xCF){if(/^(ppt|pps|pot)$/.test(ext)){const lp=await pptPages(buf);if(lp&&lp.length){await loadVirtual(lp);return}legacyFormat('ppt')}else legacyFormat('doc')}
    else unsup(ext)}
  }catch(err){st('فشل: '+(err&&err.message||err),true);toast('حصل خطأ: '+(err&&err.message||err))}};
  const viaReader=()=>{const r=new FileReader();r.onerror=()=>{st('مقدرتش أقرأ الملف: '+(r.error&&r.error.name),true)};r.onload=()=>run(r.result);r.readAsArrayBuffer(f)};
@@ -371,6 +371,33 @@ function loadOfficeRender(){if(window.OfficeRender)return Promise.resolve(window
   s.onload=()=>window.OfficeRender?res(window.OfficeRender):rej(Error('office.js'));s.onerror=()=>rej(Error('office.js load'));document.head.appendChild(s)});return __officeRenderP}
 async function pptxPages(buf){try{st('بجهز الشرايح بشكلها الأصلي...');const o=await loadOfficeRender();const p=await o.pptx(buf);if(p&&p.length)return p}catch(e){try{console.warn('pptx layout render failed',e)}catch(_){}}
  return pptxPagesFlat(buf)}
+let __pptLegacyP=null;
+function loadPptLegacy(){if(window.PptLegacy)return Promise.resolve(window.PptLegacy);if(__pptLegacyP)return __pptLegacyP;
+ __pptLegacyP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='ppt-legacy.js?v=1';s.async=true;
+  s.onload=()=>window.PptLegacy?res(window.PptLegacy):rej(Error('ppt-legacy'));s.onerror=()=>rej(Error('ppt-legacy load'));document.head.appendChild(s)});return __pptLegacyP}
+/* Old binary .ppt: rendered page by page as pictures by a TypeScript PowerPoint 97-2003 reader.
+   The pages come out exactly as they were drawn, so they are handed over as image pages. */
+/* The deck asks for Century Schoolbook, which no phone or desktop has. Register the same open
+   stand-in the new-format path uses under that name, so the pages come out in the original face
+   instead of a fallback. */
+async function aliasLegacyFonts(){try{
+ const css=await fetch('https://fonts.googleapis.com/css2?family=Gelasio:wght@400;700&display=swap').then(r=>r.text());
+ if(!/Gelasio/.test(css))return;
+ const st=document.createElement('style');
+ st.textContent=css.replace(/'Gelasio'/g,"'Century Schoolbook'").replace(/Gelasio/g,'Century Schoolbook');
+ document.head.appendChild(st);
+ await document.fonts.load('18px "Century Schoolbook"');
+ await document.fonts.load('bold 18px "Century Schoolbook"');
+}catch(e){}}
+async function pptPages(buf){try{st('بجهز الشرايح بشكلها الأصلي...');await aliasLegacyFonts();const L=await loadPptLegacy();
+ const rt=await L.loadPptViewer({worker:false});const doc=await rt.open(buf);const out=[];
+ for(let i=0;i<doc.slideCount;i++){const c=document.createElement('canvas');
+  await doc.renderSlide(i,c,{scale:1,pixelRatio:2});
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  if(blob)out.push(await imagePage(blob))}
+ try{await doc.close();await rt.close()}catch(_){}
+ if(out.length)return out}catch(e){try{console.warn('legacy ppt render failed',e)}catch(_){}}
+ return null}
 async function docxPages(buf){try{st('بجهز الصفحات بشكلها الأصلي...');const o=await loadOfficeRender();const p=await o.docx(buf);if(p&&p.length)return p}catch(e){try{console.warn('docx layout render failed',e)}catch(_){}}
  return docxPagesFlat(buf)}
 async function pptxPagesFlat(buf){const z=await unzip(buf);const num=n=>+(n.match(/(\d+)\.xml$/)||[0,0])[1];
