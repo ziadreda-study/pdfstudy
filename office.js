@@ -214,10 +214,36 @@
     }).catch(function () { return buf; });
   }
 
+  /* Some generators declare parts in [Content_Types].xml that are not actually in the zip.
+     The preview library aborts on the first missing part and then reports zero slides, so drop
+     those overrides first. */
+  function pruneContentTypes(lib, buf) {
+    return lib.JSZip.loadAsync(buf).then(function (z) {
+      var f = z.file('[Content_Types].xml');
+      if (!f) return buf;
+      return f.async('string').then(function (ct) {
+        var changed = false;
+        var out = ct.replace(/<Override\b[^>]*\/>/g, function (m) {
+          var pm = m.match(/PartName="([^"]+)"/);
+          if (!pm) return m;
+          var name = pm[1].replace(/^\//, '');
+          if (z.file(name)) return m;
+          changed = true;
+          return '';
+        });
+        if (!changed) return buf;
+        z.file('[Content_Types].xml', out);
+        return z.generateAsync({ type: 'arraybuffer' });
+      });
+    }).catch(function () { return buf; });
+  }
+
   function renderPptx(buf) {
     return loadLib('pptx').then(function (lib) {
       return Promise.all([loadOfficeFonts(), readPptxSize(lib.JSZip, buf), fixAlign(lib, buf)]).then(function (r) {
-        var size = r[1], data = r[2];
+        return pruneContentTypes(lib, r[2]).then(function (d) { return [r[1], d]; });
+      }).then(function (r) {
+        var size = r[0], data = r[1];
         var wPt = Math.round(size.w), hPt = Math.round(size.h);
         var baseW = 1280;
         var baseH = Math.round(baseW * hPt / wPt);
