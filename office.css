@@ -6,3 +6,6 @@
 #officeHost .pptx-preview-wrapper{background:#fff!important;overflow:visible!important}
 #officeHost [class*="pptx-preview-slide-wrapper"]{box-shadow:none!important;margin:0!important;background:#fff!important}
 #officeHost .pptx-preview-wrapper-next,#officeHost .pptx-preview-wrapper-pagination{display:none!important}
+/* Runs often start with spaces the author used to push text sideways; collapsing them changes where
+   lines break. Keep them. */
+#officeHost p,#officeHost span,#officeHost div{white-space:pre-wrap}
