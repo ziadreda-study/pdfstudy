@@ -9,3 +9,7 @@
 /* Runs often start with spaces the author used to push text sideways; collapsing them changes where
    lines break. Keep them. */
 #officeHost p,#officeHost span,#officeHost div{white-space:pre-wrap}
+/* The free stand-in for Century Schoolbook sets its spaces about 14% narrower than the original,
+   which pulls later words left along every line, enough to land them under a shape that sits beside
+   the text. Give the spaces back the original's advance width. */
+#officeHost [style*="Gelasio"]{word-spacing:.06em!important}
