@@ -316,7 +316,8 @@ async function save(){
     await pg.render({canvasContext:ctx,viewport:pg.getViewport({scale:k})}).promise;ctx.setTransform(1,0,0,1,0,0);(ann[i]||[]).forEach(o=>drawObj(ctx,o,k));(notes[i]||[]).forEach(n=>drawNote(ctx,n,k));
     const jb=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));const img=await doc.embedJpg(new Uint8Array(await jb.arrayBuffer()));
     const p=doc.addPage([vp1.width,vp1.height]);p.drawImage(img,{x:0,y:0,width:vp1.width,height:vp1.height})}
-   showSave(await doc.save(),fileName.replace(/\.[^.]+$/,'')+'-study.pdf');return}
+   const out2=await doc.save();toast('✅ الملف جاهز — نزّله من تحت');
+   showSave(out2,fileName.replace(/\.[^.]+$/,'')+'-study.pdf');return}
   const doc=await PDFLib.PDFDocument.load(pdfBytes,{ignoreEncryption:true});const ps=doc.getPages();let n=0;
   for(let i=0;i<ps.length;i++){
    const L=ann[i]||[],NL=notes[i]||[];if(!L.length&&!NL.length)continue;
@@ -712,24 +713,36 @@ function updDelX(){
 }
 async function insertBlank(){
  if(!pdf){toast('افتح ملف الأول');return}
- if(virtual||!pdfBytes){toast('إضافة صفحة بيضة متاحة للـPDF بس');return}
  const p=curPage();
  toast('بضيف صفحة بيضة بعد صفحة '+p+'...');
  try{
-  const doc=await PDFLib.PDFDocument.load(pdfBytes,{ignoreEncryption:true});
-  const src=doc.getPages();
-  const ref=src[Math.min(p-1,src.length-1)];
-  const sz=ref.getSize();
-  doc.insertPage(p,[sz.width,sz.height]);
-  const out=await doc.save();
   const shift=o=>{const n={};Object.keys(o||{}).forEach(k=>{const i=+k;if(!isNaN(i))n[i>=p?i+1:i]=o[k]});return n};
   ann=shift(ann);notes=shift(notes);
   const nb=new Set();bms.forEach(n=>nb.add(n>p?n+1:n));bms=nb;
   Object.keys(cards||{}).forEach(id=>{const c=cards[id];if(c&&c.pg>p)c.pg++});
+  if(virtual){
+   /* Picture-page sessions (pptx/docx/ppt/image) keep their pages in a list, not in a PDF, so the
+      blank page is spliced into that list and the page reader is rebuilt around it. */
+   const arr=[];for(let i=1;i<=pdf.numPages;i++)arr.push(await pdf.getPage(i));
+   const ref=arr[Math.min(p-1,arr.length-1)]||{getViewport:()=>({width:960,height:720})};
+   const sz=ref.getViewport({scale:1}),W=sz.width,H=sz.height;
+   const blank={text:'',boxes:[],getViewport:({scale})=>({width:W*scale,height:H*scale}),
+    render({canvasContext:ctx,viewport}){REC=this.boxes=[];ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,viewport.width,viewport.height);return{promise:Promise.resolve()}}};
+   arr.splice(p,0,blank);
+   pdf={numPages:arr.length,getPage:async i=>arr[i-1]};
+  }else if(!pdfBytes){toast('إضافة صفحة بيضة متاحة للـPDF بس');return}
+  else{
+   const doc=await PDFLib.PDFDocument.load(pdfBytes,{ignoreEncryption:true});
+   const src=doc.getPages();
+   const ref=src[Math.min(p-1,src.length-1)];
+   const sz=ref.getSize();
+   doc.insertPage(p,[sz.width,sz.height]);
+   const out=await doc.save();
+   pdfBytes=new Uint8Array(out);
+   pdf=await pdfjsLib.getDocument({data:new Uint8Array(out),isEvalSupported:false}).promise;
+   textCache={};
+  }
   try{persist()}catch(e){};try{savNotes()}catch(e){};try{if(typeof saveCards=='function')saveCards()}catch(e){}
-  pdfBytes=new Uint8Array(out);
-  pdf=await pdfjsLib.getDocument({data:new Uint8Array(out),isEvalSupported:false}).promise;
-  textCache={};
   await build(true);
   $('#pt').textContent='/'+pdf.numPages;$('#pn').max=pdf.numPages;$('#pn').value=p;
   $('#info').textContent=fileName+' · '+pdf.numPages+' صفحة';
@@ -1017,4 +1030,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
-  }
+    }
