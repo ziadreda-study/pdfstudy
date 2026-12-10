@@ -85,6 +85,12 @@
     return h;
   }
   function resetHost() { var h = host(); h.innerHTML = ''; return h; }
+  /* one paint so the offscreen layout (fonts, wrapping, page heights) is final before it is measured */
+  function settle() {
+    return new Promise(function (res) {
+      requestAnimationFrame(function () { setTimeout(res, 30); });
+    });
+  }
 
   /* ---------- text measured back out of the rendered page ---------- */
   function extract(root, wPt) {
@@ -143,13 +149,22 @@
         var nodeW = node.offsetWidth || (wPt / 0.75);
         var nodeH = node.offsetHeight || (hPt / 0.75);
         var pr = Math.max(0.2, pxW / nodeW);
+        var grab = function () {
+          try {
+            page.boxes = extract(node, wPt);
+          } catch (e) {
+            page.boxes = [];
+            try { (window.__officeDebug = window.__officeDebug || []).push({ err: String(e && e.message || e), wPt: wPt, nodeW: nodeW }); } catch (_) {}
+          }
+          page.text = page.boxes.map(function (b) { return b.s; }).join(' ');
+        };
+        grab();
         return {
           promise: lib.toCanvas(node, {
             pixelRatio: pr,
             width: nodeW,
             height: nodeH,
-            backgroundColor: '#ffffff',
-            fontEmbedCSS: page._fontCss || undefined
+            backgroundColor: '#ffffff'
           }).then(function (c) {
             ctx.save();
             ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -157,8 +172,8 @@
             ctx.fillRect(0, 0, pxW, pxH);
             ctx.drawImage(c, 0, 0, pxW, pxH);
             ctx.restore();
-            page.boxes = extract(node, wPt);
-            page.text = page.boxes.map(function (b) { return b.s; }).join(' ');
+            if (!page.boxes.length) grab();
+            try { (window.__officeDebug = window.__officeDebug || []).push({ ok: 1, wPt: wPt, nodeW: nodeW, nodeH: nodeH, pxW: Math.round(pxW), items: page.boxes.length }); } catch (_) {}
           })
         };
       }
@@ -211,7 +226,7 @@
         wrap.style.cssText = 'position:relative;width:' + baseW + 'px;height:' + baseH + 'px;overflow:hidden;background:#fff';
         h.appendChild(wrap);
         var previewer = lib.pptxInit(wrap, { width: baseW, height: baseH, mode: 'list' });
-        return previewer.preview(data).then(function () {
+        return previewer.preview(data).then(function () { return settle(); }).then(function () {
           var nodes = [].slice.call(wrap.querySelectorAll('[class*="pptx-preview-slide-wrapper"]'))
             .filter(function (n) { return !/pagination/.test(n.className); });
           if (!nodes.length) throw Error('مفيش شرايح');
@@ -246,7 +261,7 @@
           renderEndnotes: true,
           useBase64URL: true,
           experimental: true
-        }).then(function () {
+        }).then(function () { return settle(); }).then(function () {
           var secs = [].slice.call(container.querySelectorAll('section.docx'));
           if (!secs.length) throw Error('مفيش صفحات');
           return secs.map(function (s) {
