@@ -25,6 +25,9 @@ mark();
 // open
 let virtual=false,textCache={},bms=new Set();
 function unsup(ext){const m='📄 الملف ده ('+(ext?'.'+ext:'من غير امتداد')+') مش بيتفتح هنا. افتحه ببرنامجه واحفظه PDF أو PowerPoint (pptx) أو Word (docx) أو صورة، وبعدين اختاره تاني.';st(m,true);toast('النوع ده مش مدعوم، احفظه PDF أو pptx أو docx')}
+function legacyFormat(ext){const isPpt=ext=='ppt';
+ const m='📄 الملف ده بصيغة قديمة (.'+ext+') ومش ممكن يظهر هنا بنفس شكله. افتحه في '+(isPpt?'PowerPoint':'Word')+' واختار «حفظ باسم» ← '+(isPpt?'PowerPoint Presentation (*.pptx)':'Word Document (*.docx)')+'، وبعدين ارفعه تاني. كده هيظهر زي الأصل بالظبط: نفس الشرايح والتصميم والصور.';
+ st(m,true);toast('صيغة قديمة: احفظه '+(isPpt?'pptx':'docx')+' الأول وبعدين ارفعه')}
 function openFile(f){if(!f)return;fileName=f.name;toast('بيفتح الملف...');st('1/4 قراءة الملف: '+f.name+' ('+Math.round(f.size/1024)+' KB)');
  const ext=(f.name.split('.').pop()||'').toLowerCase();
  const run=async buf=>{try{
@@ -33,13 +36,13 @@ function openFile(f){if(!f)return;fileName=f.name;toast('بيفتح الملف..
   else if(ext=='docx')await loadVirtual(await docxPages(buf));
   else if(/^(txt|md|csv|json|log|text)$/.test(ext))await loadVirtual(textPages(new TextDecoder().decode(buf)));
   else if(f.type.startsWith('image/')||/^(png|jpe?g|webp|gif|bmp)$/.test(ext))await loadVirtual([await imagePage(f)]);
-  else if(ext=='ppt')await loadVirtual(pptLegacyPages(buf));
-  else if(ext=='doc')await loadVirtual(textPages(docLegacyText(buf)));
+  else if(ext=='ppt'){legacyFormat('ppt')}
+  else if(ext=='doc'){legacyFormat('doc')}
   else if(/^(xls|xlsx|odp|odt|rtf)$/.test(ext)){unsup(ext)}
   else{const u=new Uint8Array(buf.slice?buf.slice(0,4):buf),m=String.fromCharCode(...u);
    if(m=='%PDF')await loadBytes(buf);
    else if(m.slice(0,2)=='PK'){try{await loadVirtual(await pptxPages(buf))}catch(e1){try{await loadVirtual(await docxPages(buf))}catch(e2){unsup(ext)}}}
-   else if(u[0]==0xD0&&u[1]==0xCF){try{await loadVirtual(pptLegacyPages(buf))}catch(a){try{await loadVirtual(textPages(docLegacyText(buf)))}catch(b){unsup(ext)}}}
+   else if(u[0]==0xD0&&u[1]==0xCF){legacyFormat(/^(ppt|pps|pot)$/.test(ext)?'ppt':'doc')}
    else unsup(ext)}
  }catch(err){st('فشل: '+(err&&err.message||err),true);toast('حصل خطأ: '+(err&&err.message||err))}};
  const viaReader=()=>{const r=new FileReader();r.onerror=()=>{st('مقدرتش أقرأ الملف: '+(r.error&&r.error.name),true)};r.onload=()=>run(r.result);r.readAsArrayBuffer(f)};
