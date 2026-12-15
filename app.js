@@ -253,8 +253,13 @@ function startText(pg,x,y,ed){
  const px=fs*scale,kk=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?Math.max(1,16/px):1;
  ta.style.fontSize=(px*kk)+'px';ta.style.transformOrigin='top left';ta.style.textAlign='left';ta.style.transform='scale('+(1/kk)+')';
  ta.style.color=ed?ed.c:color;ta.style.lineHeight=(ed?tLH(ed):1.25);
- const WU=Math.max(60,pg.vp.width-X0-6/scale);
- const avail=Math.max(40,pg.vp.width*scale-X0*scale-6);
+ /* The box runs to the page's right edge, measured on the page itself (scale 1), not on the zoomed
+    screen. pg.vp.width is the page width times the current zoom, so the box shrank with the zoom:
+    typed on a phone at fit zoom, the text was stored a few dozen units wide and every word came out
+    on its own line, piled on top of the slide. */
+ const PW=(pg.page&&pg.page.getViewport?pg.page.getViewport({scale:1}).width:pg.vp.width/scale);
+ const avail=Math.max(40,(PW-X0)*scale-6);
+ const WU=Math.max(60,avail/scale);
  ta.style.width=((ed?Math.min(avail,Math.max(40,tWidth(ed)*scale+26)):avail)*kk)+'px';
  if(ed){ta.value=ed.v;ta.style.fontWeight=ed.b?'700':'400'}
  pg.div.appendChild(ta);
@@ -311,11 +316,17 @@ async function save(){
  toast('بجهّز الملف...');
  try{
   if(virtual){const doc=await PDFLib.PDFDocument.create();
+   /* One canvas per page size for the whole export and a breath between pages: a phone runs out of
+      canvas memory before it runs out of pages, and a page that fails to rasterise comes out white. */
+   const pool=new Map();
    for(let i=0;i<pdf.numPages;i++){const pg=await pdf.getPage(i+1),vp1=pg.getViewport({scale:1}),k=Math.min(3,1800/vp1.width);
-    const c=document.createElement('canvas');c.width=Math.round(vp1.width*k);c.height=Math.round(vp1.height*k);const ctx=c.getContext('2d');
+    const CW=Math.round(vp1.width*k),CH=Math.round(vp1.height*k),pk=CW+'x'+CH;
+    let c=pool.get(pk);if(!c){c=document.createElement('canvas');c.width=CW;c.height=CH;pool.set(pk,c)}
+    const ctx=c.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,CW,CH);ctx.fillStyle='#fff';ctx.fillRect(0,0,CW,CH);
     await pg.render({canvasContext:ctx,viewport:pg.getViewport({scale:k})}).promise;ctx.setTransform(1,0,0,1,0,0);(ann[i]||[]).forEach(o=>drawObj(ctx,o,k));(notes[i]||[]).forEach(n=>drawNote(ctx,n,k));
     const jb=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));const img=await doc.embedJpg(new Uint8Array(await jb.arrayBuffer()));
-    const p=doc.addPage([vp1.width,vp1.height]);p.drawImage(img,{x:0,y:0,width:vp1.width,height:vp1.height})}
+    const p=doc.addPage([vp1.width,vp1.height]);p.drawImage(img,{x:0,y:0,width:vp1.width,height:vp1.height});
+    await new Promise(r=>setTimeout(r,0))}
    const out2=await doc.save();toast('✅ الملف جاهز — نزّله من تحت');
    showSave(out2,fileName.replace(/\.[^.]+$/,'')+'-study.pdf');return}
   const doc=await PDFLib.PDFDocument.load(pdfBytes,{ignoreEncryption:true});const ps=doc.getPages();let n=0;
@@ -339,7 +350,7 @@ async function save(){
   }
   const out=await doc.save();
   const name=fileName.replace(/\.pdf$/i,'')+'-annotated.pdf';
-  showSave(out,name);
+  showSave(out,name);toast('✅ الملف جاهز — نزّله من تحت');
   if(!n)toast('مفيش تعديلات على الملف');
  }catch(e){console.error(e);toast('حصل خطأ في الحفظ: '+e.message)}
 }
@@ -716,10 +727,12 @@ async function insertBlank(){
  const p=curPage();
  toast('بضيف صفحة بيضة بعد صفحة '+p+'...');
  try{
+  /* Shift every page-keyed store past the insertion point, but apply the shift only once the page
+     really went in: applying it first left the writing a page off whenever the insert failed. */
   const shift=o=>{const n={};Object.keys(o||{}).forEach(k=>{const i=+k;if(!isNaN(i))n[i>=p?i+1:i]=o[k]});return n};
-  ann=shift(ann);notes=shift(notes);
-  const nb=new Set();bms.forEach(n=>nb.add(n>p?n+1:n));bms=nb;
-  Object.keys(cards||{}).forEach(id=>{const c=cards[id];if(c&&c.pg>p)c.pg++});
+  const ann2=shift(ann),notes2=shift(notes);
+  const nb=new Set();bms.forEach(n=>nb.add(n>p?n+1:n));
+  const cards2={};Object.keys(cards||{}).forEach(id=>{const c=cards[id];cards2[id]=c&&c.pg>p?Object.assign({},c,{pg:c.pg+1}):c});
   if(virtual){
    /* Picture-page sessions (pptx/docx/ppt/image) keep their pages in a list, not in a PDF, so the
       blank page is spliced into that list and the page reader is rebuilt around it. */
@@ -742,6 +755,7 @@ async function insertBlank(){
    pdf=await pdfjsLib.getDocument({data:new Uint8Array(out),isEvalSupported:false}).promise;
    textCache={};
   }
+  ann=ann2;notes=notes2;bms=nb;cards=cards2;
   try{persist()}catch(e){};try{savNotes()}catch(e){};try{if(typeof saveCards=='function')saveCards()}catch(e){}
   await build(true);
   $('#pt').textContent='/'+pdf.numPages;$('#pn').max=pdf.numPages;$('#pn').value=p;
@@ -1030,4 +1044,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
-    }
+}
