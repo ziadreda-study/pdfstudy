@@ -193,14 +193,17 @@ html[data-theme] .note .nh button{color:#1b1b1b!important;background:#fff!import
 :lang(de) .tb b,:lang(es) .tb b,:lang(fr) .tb b,:lang(it) .tb b{font-size:9.3px;letter-spacing:-.15px}
 
 /* ===== tabs: one slim tab per open file, above the page box ===== */
-#tabs{display:flex;align-items:flex-end;gap:3px;height:30px;flex:0 0 auto;padding:3px 5px 0;background:#15161b;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;direction:ltr;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#tabs{display:flex;align-items:flex-end;gap:3px;height:30px;flex:0 0 auto;padding:3px 5px 0;background:#15161b;border-bottom:1px solid var(--line);overflow:hidden;direction:ltr}
 #tabs[hidden]{display:none}
 #tabs::-webkit-scrollbar{display:none}
-.tab{display:flex;align-items:center;gap:5px;height:26px;max-width:132px;min-width:0;padding:0 7px;border:1px solid var(--line);border-bottom:0;border-radius:7px 7px 0 0;background:#1e2028;color:#9aa3b2;font:12px/1 inherit;font-family:inherit;cursor:pointer;flex:0 0 auto}
+.tab{display:flex;align-items:center;gap:5px;height:26px;min-width:0;max-width:200px;padding:0 6px 0 9px;border:1px solid var(--line);border-bottom:0;border-radius:7px 7px 0 0;background:#1e2028;color:#9aa3b2;font:12px/1 inherit;font-family:inherit;cursor:pointer;flex:1 1 0;-webkit-tap-highlight-color:transparent}
 .tab.on{background:#2b2e39;color:#fff;border-color:var(--acc)}
-.tab b{font-weight:400;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tab i{font-style:normal;font-size:15px;line-height:1;opacity:.55;padding:0 1px}
+.tab b{flex:1 1 auto;min-width:0;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.tab i{flex:0 0 auto;min-width:20px;text-align:center;font-style:normal;font-size:16px;line-height:1;opacity:.6;padding:2px 0}
 .tab i:active{opacity:1}
-#tabAdd{flex:0 0 auto;height:24px;min-width:26px;padding:0 6px;margin-bottom:1px;border:1px dashed var(--line);border-radius:7px;background:transparent;color:#9aa3b2;font:15px/1 inherit;font-family:inherit;cursor:pointer}
+#tabAdd{flex:0 0 auto;height:24px;min-width:28px;padding:0 6px;margin-bottom:1px;border:1px dashed var(--line);border-radius:7px;background:transparent;color:#9aa3b2;font:15px/1 inherit;font-family:inherit;cursor:pointer}
 #wrap.land #tabs{height:26px;padding:2px 4px 0}
-#wrap.land .tab{height:23px;font-size:11px;max-width:118px}
+#wrap.land .tab{height:23px;font-size:11px;max-width:170px}
+/* four or more tabs: tighten the tab so the name keeps a few more letters, the × stays tappable */
+#tabs.many .tab{gap:3px;padding:0 4px 0 6px;font-size:11px}
+#tabs.many .tab i{min-width:16px;font-size:14px}
