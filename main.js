@@ -45,6 +45,39 @@ const ready = (async () => {
 })();
 ready.then(() => { const b = document.getElementById('booting'); if (b) b.remove(); setStatus('جاهز ✓ اختار ملف.'); }).catch((e) => { const b = document.getElementById('booting'); if (b) b.textContent = 'فشل التشغيل: ' + String(e); setStatus('فشل التشغيل: ' + String(e), true); });
 
+/* ---------- build marker and self-heal ---------- */
+const BUILD = ((document.querySelector('meta[name="build"]') || {}).content || '').trim();
+(function () {
+    ['build', 'build2'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el && BUILD) el.textContent = (el.dataset.label || 'build') + ' ' + BUILD;
+    });
+})();
+/* A copy stuck on an old service worker or an old disk cache never updates on its own. Compare the
+   running build with the tiny version file the server has, and when they differ throw the worker and
+   the caches away and reload once into the current build. It never loops: the target build is
+   remembered before the reload, and a build that is already current returns immediately. */
+(function () {
+    if (!BUILD) return;
+    const busy = () => { try { return !!document.querySelector('textarea.tx,#savebox,#sheet'); } catch (e) { return false; } };
+    const heal = async () => {
+        let remote = '';
+        try {
+            const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' });
+            if (!r.ok) return;
+            remote = (await r.text()).trim();
+        } catch (e) { return; }
+        if (!remote || remote === BUILD) return;
+        try { if (localStorage.getItem('pdfstudy:heal') === remote) return; } catch (e) {}
+        if (busy()) return;
+        try { localStorage.setItem('pdfstudy:heal', remote); } catch (e) {}
+        try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); } catch (e) {}
+        try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
+        try { const u = new URL(location.href); u.searchParams.set('b', remote); location.replace(u.href); } catch (e) { location.reload(); }
+    };
+    setTimeout(heal, 1200);
+})();
+
 if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller;
     /* a note being typed, or a panel open, must not be wiped by an update reload */
