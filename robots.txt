@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://ziad-pdfstudy.netlify.app/sitemap.xml
+Sitemap: https://ziadreda-study.github.io/pdfstudy/sitemap.xml
