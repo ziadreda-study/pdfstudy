@@ -207,3 +207,7 @@ html[data-theme] .note .nh button{color:#1b1b1b!important;background:#fff!import
 /* four or more tabs: tighten the tab so the name keeps a few more letters, the × stays tappable */
 #tabs.many .tab{gap:3px;padding:0 4px 0 6px;font-size:11px}
 #tabs.many .tab i{min-width:16px;font-size:14px}
+
+/* build marker: one quiet line on the start screen and at the foot of the tools drawer */
+.build{font-size:11px;line-height:1.6;color:#6b7280;letter-spacing:.02em;margin-top:10px;direction:ltr;unicode-bidi:plaintext;opacity:.85}
+#drawer .build{margin:8px 0 2px;font-size:10px;opacity:.7;text-align:center}
