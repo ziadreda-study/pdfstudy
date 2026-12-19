@@ -28,7 +28,7 @@ function unsup(ext){const m='📄 الملف ده ('+(ext?'.'+ext:'من غير �
 function legacyFormat(ext){const isPpt=ext=='ppt';
  const m='📄 الملف ده بصيغة قديمة (.'+ext+') ومش ممكن يظهر هنا بنفس شكله. افتحه في '+(isPpt?'PowerPoint':'Word')+' واختار «حفظ باسم» ← '+(isPpt?'PowerPoint Presentation (*.pptx)':'Word Document (*.docx)')+'، وبعدين ارفعه تاني. كده هيظهر زي الأصل بالظبط: نفس الشرايح والتصميم والصور.';
  st(m,true);toast('صيغة قديمة: احفظه '+(isPpt?'pptx':'docx')+' الأول وبعدين ارفعه')}
-function openFile(f){if(!f)return;fileName=f.name;toast('بيفتح الملف...');st('1/4 قراءة الملف: '+f.name+' ('+Math.round(f.size/1024)+' KB)');
+function openFile(f,fromTab){if(!f)return;fileName=f.name;if(!fromTab)tabOpen(f);toast('بيفتح الملف...');st('1/4 قراءة الملف: '+f.name+' ('+Math.round(f.size/1024)+' KB)');
  const ext=(f.name.split('.').pop()||'').toLowerCase();
  const run=async buf=>{try{
   if(ext=='pdf'||f.type=='application/pdf')await loadBytes(buf);
@@ -51,6 +51,42 @@ let lastPick=null;
 function onPick(e){const inp=e.target,f=inp.files&&inp.files[0];if(!f){toast('مفيش ملف اتختار');return}
  if(lastPick===f)return;lastPick=f;toast('اتختار: '+f.name+' ('+Math.round(f.size/1024)+' KB)');openFile(f)}
 ['#file','#file2'].forEach(s=>{$(s).addEventListener('change',onPick);$(s).addEventListener('input',onPick);$(s).addEventListener('click',()=>{lastPick=null;toast('بيفتح اختيار الملفات...')})})
+/* ===== tabs: one slim tab per file opened in this session =====
+   The bytes stay in memory for the session and every file keeps its own writing in localStorage
+   under its own key, so switching a tab re-opens that file with its notes and its last page. */
+const tabsEl=document.getElementById('tabs');
+let tabs=[],tabCur=-1,tabBusy=false;
+function tabsRender(){
+ if(!tabs.length){tabsEl.hidden=true;tabsEl.innerHTML='';return}
+ tabsEl.hidden=false;tabsEl.innerHTML='';
+ tabs.forEach((t,i)=>{
+  const el=document.createElement('button');el.type='button';el.className='tab'+(i===tabCur?' on':'');el.title=t.name;
+  const b=document.createElement('b');b.textContent=t.name.replace(/\.[^.]+$/,'');el.appendChild(b);
+  const x=document.createElement('i');x.textContent='×';x.title=__T('إغلاق');
+  x.onclick=e=>{e.stopPropagation();closeTab(i)};el.appendChild(x);
+  el.onclick=()=>switchTab(i);
+  tabsEl.appendChild(el)});
+ const add=document.createElement('button');add.type='button';add.id='tabAdd';add.textContent='+';add.title=__T('افتح ملف');
+ add.onclick=()=>{const inp=document.getElementById('file');if(inp)inp.click()};
+ tabsEl.appendChild(add);
+ const on=tabsEl.querySelector('.tab.on');if(on&&on.scrollIntoView){try{on.scrollIntoView({inline:'nearest',block:'nearest'})}catch(e){}}
+}
+function tabOpen(f){if(tabCur>=0&&tabs[tabCur]){try{tabs[tabCur].page=curPage()}catch(e){}}
+ let i=tabs.findIndex(t=>t.name===f.name&&t.size===f.size);
+ if(i<0){tabs.push({name:f.name,size:f.size,file:f,page:1});i=tabs.length-1}
+ tabCur=i;tabsRender()}
+async function switchTab(i){
+ if(tabBusy||i===tabCur||!tabs[i])return;
+ const cur=tabs[tabCur];if(cur){try{cur.page=curPage()}catch(e){}}
+ tabBusy=true;try{tabCur=i;tabsRender();await openFile(tabs[i].file,true);const pg=tabs[i].page;if(pg>1)goTo(pg)}catch(e){}finally{tabBusy=false}
+}
+function closeTab(i){
+ const wasCur=i===tabCur;tabs.splice(i,1);
+ if(!tabs.length){tabCur=-1;tabsRender();try{location.reload()}catch(e){}return}
+ if(i<tabCur)tabCur--;
+ else if(wasCur){tabCur=Math.min(i,tabs.length-1);const t=tabs[tabCur];tabsRender();openFile(t.file,true).then(()=>{if(t.page>1)goTo(t.page)}).catch(()=>{})}
+ else tabsRender();
+}
 document.addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('dragover')});
 document.addEventListener('dragleave',()=>document.body.classList.remove('dragover'));
 document.addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('dragover');openFile(e.dataTransfer.files[0])});
@@ -1044,4 +1080,4 @@ $('#fsbtn').onclick=async()=>{try{if(document.fullscreenElement){await document.
 addEventListener('beforeunload',e=>{if(hpos>0){e.preventDefault();e.returnValue=''}});
 })();
 
-}
+  }
