@@ -54,7 +54,12 @@ function onPick(e){const inp=e.target,f=inp.files&&inp.files[0];if(!f){toast('م
 /* ===== tabs: one slim tab per file opened in this session =====
    The bytes stay in memory for the session and every file keeps its own writing in localStorage
    under its own key, so switching a tab re-opens that file with its notes and its last page. */
-const tabsEl=document.getElementById('tabs');
+const tabsEl=document.getElementById('tabs')||(()=>{
+ /* the language pages (en, fr, es, de, it) are separate HTML files: build the strip there too
+    instead of falling over on a missing node */
+ const d=document.createElement('div');d.id='tabs';d.hidden=true;
+ const w=document.getElementById('wrap');if(w)w.insertBefore(d,w.firstChild);
+ return d})();
 let tabs=[],tabCur=-1,tabBusy=false;
 function tabsRender(){
  if(!tabs.length){tabsEl.hidden=true;tabsEl.innerHTML='';return}
