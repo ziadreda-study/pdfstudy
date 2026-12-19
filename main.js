@@ -40,18 +40,33 @@ const ready = (async () => {
     g.PDFLib = g.PDFLib || pick(pdflibMod, 'PDFDocument');
     const miss = ['pdfjsLib', 'pdfjsWorker', 'PDFLib'].filter((k) => !g[k]);
     if (miss.length) throw new Error('مكتبات ناقصة: ' + miss.join(', '));
-    const appMod = await import('./app.js?v=65');
+    const appMod = await import('./app.js?v=66');
     appMod.default();
 })();
 ready.then(() => { const b = document.getElementById('booting'); if (b) b.remove(); setStatus('جاهز ✓ اختار ملف.'); }).catch((e) => { const b = document.getElementById('booting'); if (b) b.textContent = 'فشل التشغيل: ' + String(e); setStatus('فشل التشغيل: ' + String(e), true); });
 
 if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register(new URL('sw.js', document.baseURI).href, { updateViaCache: 'none' }).catch(() => {});
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!hadController || window.__swReloaded) return;
+    /* a note being typed, or a panel open, must not be wiped by an update reload */
+    const busy = () => { try { return !!document.querySelector('textarea.tx,#savebox,#sheet'); } catch (e) { return false; } };
+    const reloadWhenFree = () => {
+        if (window.__swReloaded) return;
+        if (busy()) { setTimeout(reloadWhenFree, 3000); return; }
         window.__swReloaded = true; location.reload();
-    });
+    };
+    navigator.serviceWorker.register(new URL('sw.js', document.baseURI).href, { updateViaCache: 'none' }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) reloadWhenFree(); });
+    /* the app is usually resumed from the home screen and a resume fetches nothing, so a new build
+       could sit unused for days. Ask for an update every time it comes back to the front. */
+    const check = () => {
+        if (document.visibilityState !== 'visible') return;
+        navigator.serviceWorker.getRegistration()
+            .then(r => { if (r) r.update().catch(() => {}); })
+            .catch(() => {});
+    };
+    document.addEventListener('visibilitychange', check);
+    addEventListener('pageshow', check);
+    setInterval(check, 1800000);
 }
 
 if (window.innerWidth >= 900) setTimeout(() => { const d = document.getElementById('dock'); if (d && !d.classList.contains('open')) document.getElementById('drawerBtn').click(); }, 400);
