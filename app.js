@@ -58,10 +58,14 @@ const tabsEl=document.getElementById('tabs');
 let tabs=[],tabCur=-1,tabBusy=false;
 function tabsRender(){
  if(!tabs.length){tabsEl.hidden=true;tabsEl.innerHTML='';return}
- tabsEl.hidden=false;tabsEl.innerHTML='';
+ tabsEl.hidden=false;tabsEl.innerHTML='';tabsEl.classList.toggle('many',tabs.length>=4);
+ /* the name is shown whole when it fits, like a browser tab; the extension only comes back when two
+    files share a base name, so the two tabs can still be told apart */
+ const bases=tabs.map(t=>t.name.replace(/\.[^.]+$/,''));
  tabs.forEach((t,i)=>{
+  const base=bases[i];const dup=bases.filter(x=>x===base).length>1;
   const el=document.createElement('button');el.type='button';el.className='tab'+(i===tabCur?' on':'');el.title=t.name;
-  const b=document.createElement('b');b.textContent=t.name.replace(/\.[^.]+$/,'');el.appendChild(b);
+  const b=document.createElement('b');b.textContent=dup?t.name:base;el.appendChild(b);
   const x=document.createElement('i');x.textContent='×';x.title=__T('إغلاق');
   x.onclick=e=>{e.stopPropagation();closeTab(i)};el.appendChild(x);
   el.onclick=()=>switchTab(i);
@@ -69,7 +73,6 @@ function tabsRender(){
  const add=document.createElement('button');add.type='button';add.id='tabAdd';add.textContent='+';add.title=__T('افتح ملف');
  add.onclick=()=>{const inp=document.getElementById('file');if(inp)inp.click()};
  tabsEl.appendChild(add);
- const on=tabsEl.querySelector('.tab.on');if(on&&on.scrollIntoView){try{on.scrollIntoView({inline:'nearest',block:'nearest'})}catch(e){}}
 }
 function tabOpen(f){if(tabCur>=0&&tabs[tabCur]){try{tabs[tabCur].page=curPage()}catch(e){}}
  let i=tabs.findIndex(t=>t.name===f.name&&t.size===f.size);
