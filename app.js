@@ -778,16 +778,17 @@ async function applyBlanks(){
  const list=loadBlanks();
  if(!list.length)return;
  try{
-  const desc=list.slice().sort((a,b)=>b-a);
+  /* saved positions are indices in the finished page list, so they go back in ascending order, each
+     one straight into its final slot: inserting the later page first would push it down again */
+  const asc=list.slice().sort((a,b)=>a-b);
   if(virtual){
    const arr=[];for(let i=1;i<=pdf.numPages;i++)arr.push(await pdf.getPage(i));
-   desc.forEach(idx=>{const ref=arr[Math.min(Math.max(idx-1,0),arr.length-1)]||{getViewport:()=>({width:960,height:720})};
+   asc.forEach(idx=>{const ref=arr[Math.min(Math.max(idx-1,0),arr.length-1)]||{getViewport:()=>({width:960,height:720})};
     const sz=ref.getViewport({scale:1});arr.splice(Math.min(idx,arr.length),0,blankPage(sz.width,sz.height))});
    pdf={numPages:arr.length,getPage:async i=>arr[i-1]};
   }else{
    const doc=await PDFLib.PDFDocument.load(pdfBytes,{ignoreEncryption:true});
-   const src=doc.getPages();
-   desc.forEach(idx=>{const ref=src[Math.min(Math.max(idx-1,0),src.length-1)];const sz=ref.getSize();
+   asc.forEach(idx=>{const src=doc.getPages();const ref=src[Math.min(Math.max(idx-1,0),src.length-1)];const sz=ref.getSize();
     doc.insertPage(Math.min(idx,doc.getPageCount()),[sz.width,sz.height])});
    const out=await doc.save();pdfBytes=new Uint8Array(out);
    pdf=await pdfjsLib.getDocument({data:new Uint8Array(out),isEvalSupported:false}).promise;textCache={};
@@ -827,7 +828,8 @@ async function insertBlank(){
    textCache={};
   }
   ann=ann2;notes=notes2;bms=nb;cards=cards2;
-  const bl=loadBlanks();bl.push(p);saveBlanks(bl);
+  /* a blank inserted at p pushes every saved position at or after p one page down */
+  saveBlanks(loadBlanks().map(n=>n>=p?n+1:n).concat([p]));
   try{persist()}catch(e){};try{savNotes()}catch(e){};try{if(typeof saveCards=='function')saveCards()}catch(e){}
   await build(true);
   $('#pt').textContent='/'+pdf.numPages;$('#pn').max=pdf.numPages;$('#pn').value=p;
