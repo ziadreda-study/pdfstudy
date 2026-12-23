@@ -109,6 +109,7 @@ async function finishLoad(sz){
  clearSel();key='pdfstudy:'+fileName+':'+sz;ann={};textCache={};bms=new Set();added=new Set();
  try{const s=localStorage.getItem(key);if(s)ann=JSON.parse(s)}catch(e){}
  hist=[JSON.stringify(ann)];hpos=0;notes={};try{notes=JSON.parse(localStorage.getItem(key+':notes')||'{}')}catch(e){}loadCards();focusI=0;main.classList.remove('focus');$('#xbtn').style.display='none';
+ await applyBlanks();
  st('3/4 فتح الـPDF تمام ('+pdf.numPages+' صفحة)، برسم الصفحات...');await build(true);st('4/4 تم ✓ '+fileName+' · '+pdf.numPages+' صفحة');
  $('#info').textContent=fileName+' · '+pdf.numPages+' صفحة';$('#pt').textContent='/'+pdf.numPages;$('#pn').max=pdf.numPages;$('#pn').value=1;
 }
@@ -766,6 +767,34 @@ function updDelX(){
  delx.dataset.pg=p;
  delx.style.display='flex';
 }
+/* Pages he added are part of the file from now on: their positions live in localStorage next to the
+   writing, and are put back the moment the same file is opened again. */
+const blanksKey=()=>key+':blanks';
+function loadBlanks(){try{const a=JSON.parse(localStorage.getItem(blanksKey())||'[]');return Array.isArray(a)?a.filter(n=>typeof n=='number'&&n>=0):[]}catch(e){return[]}}
+function saveBlanks(a){try{localStorage.setItem(blanksKey(),JSON.stringify((a||[]).filter(n=>n>=0).sort((x,y)=>x-y)))}catch(e){}}
+function blankPage(W,H){return{text:'',boxes:[],getViewport:({scale})=>({width:W*scale,height:H*scale}),
+ render({canvasContext:ctx,viewport}){REC=this.boxes=[];ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,viewport.width,viewport.height);return{promise:Promise.resolve()}}}}
+async function applyBlanks(){
+ const list=loadBlanks();
+ if(!list.length)return;
+ try{
+  const desc=list.slice().sort((a,b)=>b-a);
+  if(virtual){
+   const arr=[];for(let i=1;i<=pdf.numPages;i++)arr.push(await pdf.getPage(i));
+   desc.forEach(idx=>{const ref=arr[Math.min(Math.max(idx-1,0),arr.length-1)]||{getViewport:()=>({width:960,height:720})};
+    const sz=ref.getViewport({scale:1});arr.splice(Math.min(idx,arr.length),0,blankPage(sz.width,sz.height))});
+   pdf={numPages:arr.length,getPage:async i=>arr[i-1]};
+  }else{
+   const doc=await PDFLib.PDFDocument.load(pdfBytes,{ignoreEncryption:true});
+   const src=doc.getPages();
+   desc.forEach(idx=>{const ref=src[Math.min(Math.max(idx-1,0),src.length-1)];const sz=ref.getSize();
+    doc.insertPage(Math.min(idx,doc.getPageCount()),[sz.width,sz.height])});
+   const out=await doc.save();pdfBytes=new Uint8Array(out);
+   pdf=await pdfjsLib.getDocument({data:new Uint8Array(out),isEvalSupported:false}).promise;textCache={};
+  }
+  list.forEach(n=>added.add(n+1));
+ }catch(e){try{console.warn('blanks restore failed',e)}catch(_){}}
+}
 async function insertBlank(){
  if(!pdf){toast('افتح ملف الأول');return}
  const p=curPage();
@@ -783,9 +812,7 @@ async function insertBlank(){
    const arr=[];for(let i=1;i<=pdf.numPages;i++)arr.push(await pdf.getPage(i));
    const ref=arr[Math.min(p-1,arr.length-1)]||{getViewport:()=>({width:960,height:720})};
    const sz=ref.getViewport({scale:1}),W=sz.width,H=sz.height;
-   const blank={text:'',boxes:[],getViewport:({scale})=>({width:W*scale,height:H*scale}),
-    render({canvasContext:ctx,viewport}){REC=this.boxes=[];ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,viewport.width,viewport.height);return{promise:Promise.resolve()}}};
-   arr.splice(p,0,blank);
+   arr.splice(p,0,blankPage(W,H));
    pdf={numPages:arr.length,getPage:async i=>arr[i-1]};
   }else if(!pdfBytes){toast('إضافة صفحة بيضة متاحة للـPDF بس');return}
   else{
@@ -800,6 +827,7 @@ async function insertBlank(){
    textCache={};
   }
   ann=ann2;notes=notes2;bms=nb;cards=cards2;
+  const bl=loadBlanks();bl.push(p);saveBlanks(bl);
   try{persist()}catch(e){};try{savNotes()}catch(e){};try{if(typeof saveCards=='function')saveCards()}catch(e){}
   await build(true);
   $('#pt').textContent='/'+pdf.numPages;$('#pn').max=pdf.numPages;$('#pn').value=p;
@@ -829,6 +857,7 @@ async function doDelPage(p){
   ann=shift(ann);notes=shift(notes);
   const nb=new Set();bms.forEach(x=>{if(x==p)return;nb.add(x>p?x-1:x)});bms=nb;
   const na=new Set();added.forEach(x=>{if(x==p)return;na.add(x>p?x-1:x)});added=na;
+  saveBlanks(loadBlanks().map(n=>n===p-1?-1:(n>p-1?n-1:n)).filter(n=>n>=0));
   Object.keys(cards||{}).forEach(id=>{const c=cards[id];if(!c)return;if(c.pg==p){delete cards[id];return}if(c.pg>p)c.pg--});
   try{persist()}catch(e){};try{savNotes()}catch(e){};try{if(typeof saveCards=='function')saveCards()}catch(e){}
   pdfBytes=new Uint8Array(out);
